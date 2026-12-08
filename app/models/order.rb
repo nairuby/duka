@@ -3,8 +3,11 @@
 # Table name: orders
 #
 #  id                   :uuid             not null, primary key
+#  amount_due_kes       :integer
 #  billing_address      :jsonb
+#  coupon_code          :string
 #  currency             :string           default("KES")
+#  discount_total       :decimal(10, 2)   default(0.0), not null
 #  email                :string
 #  mpesa_receipt        :string
 #  notes                :text
@@ -31,11 +34,13 @@
 #  user_email           :string
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
+#  coupon_id            :uuid
 #  quikk_request_id     :string
 #  user_id              :uuid
 #
 # Indexes
 #
+#  index_orders_on_coupon_id       (coupon_id)
 #  index_orders_on_email           (email)
 #  index_orders_on_order_number    (order_number) UNIQUE
 #  index_orders_on_payment_status  (payment_status)
@@ -45,6 +50,7 @@
 #
 # Foreign Keys
 #
+#  fk_rails_...  (coupon_id => coupons.id) ON DELETE => nullify
 #  fk_rails_...  (user_id => users.id)
 #
 class Order < ApplicationRecord
@@ -52,6 +58,7 @@ class Order < ApplicationRecord
   class OversoldError < StandardError; end
 
   belongs_to :user, optional: true
+  belongs_to :coupon, optional: true
   has_many :order_items, dependent: :destroy
   has_many :payment_transactions, dependent: :destroy
 
@@ -119,8 +126,14 @@ class Order < ApplicationRecord
         )
       end
 
-      # Convert total to target currency
-      order.subtotal = CurrencyConverter.convert(cart.total, "KES", target_currency)
+      # Convert totals to target currency
+      order.subtotal = CurrencyConverter.convert(cart.subtotal, "KES", target_currency)
+      discount_kes = cart.discount
+      if cart.coupon
+        order.coupon = cart.coupon
+        order.coupon_code = cart.coupon.code
+        order.discount_total = CurrencyConverter.convert(discount_kes, "KES", target_currency)
+      end
 
       # Shipping calculation (if strict 0.0, conversion is trivial, but good practice to handle)
       shipping_cost_value = calculate_shipping(order)
@@ -128,6 +141,10 @@ class Order < ApplicationRecord
       # For now, assuming calculate_shipping returns 0.0 or a value in base currency (if we change it later).
       # Since it's 0.0, we just assign it.
       order.shipping_cost = shipping_cost_value
+
+      # What M-Pesa charges: computed in KES (not converted back from a display
+      # currency) and rounded to whole shillings, as Daraja only takes integers
+      order.amount_due_kes = [ (cart.subtotal - discount_kes + shipping_cost_value).round, 0 ].max
 
       order.save!
 
@@ -167,7 +184,10 @@ class Order < ApplicationRecord
     with_lock do
       first_confirmation = stock_deducted_at.nil?
       update!(status: "confirmed", payment_completed_at: payment_completed_at || Time.current)
-      deduct_stock! if first_confirmation
+      if first_confirmation
+        deduct_stock!
+        redeem_coupon!
+      end
     end
     return false unless first_confirmation
 
@@ -178,6 +198,12 @@ class Order < ApplicationRecord
 
   def mark_as_failed!
     update!(payment_status: "failed")
+  end
+
+  # Whole shillings to ask M-Pesa for. Orders from before amount_due_kes
+  # existed are converted from their own currency (they may be in USD).
+  def amount_due_in_kes
+    amount_due_kes || CurrencyConverter.convert(total, currency.presence || "KES", "KES").round
   end
 
   def can_be_cancelled?
@@ -248,6 +274,16 @@ class Order < ApplicationRecord
   end
 
   def calculate_total
-    self.total = (subtotal || 0) + (shipping_cost || 0)
+    self.total = [ (subtotal || 0) - (discount_total || 0) + (shipping_cost || 0), 0 ].max
+  end
+
+  # Counts the coupon once, when the order is first confirmed (paid or cash on
+  # delivery). Abandoned and failed orders never count.
+  def redeem_coupon!
+    return if coupon.nil? || coupon.redeem!
+
+    message = "Coupon #{coupon_code} used past its limit by order #{order_number}"
+    Rails.logger.warn(message)
+    Rails.error.report(Coupon::LimitExceeded.new(message), handled: true, context: { order_id: id, coupon_id: coupon_id })
   end
 end

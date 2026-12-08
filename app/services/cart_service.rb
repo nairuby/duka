@@ -1,8 +1,10 @@
 class CartService
-  attr_reader :session_id
+  attr_reader :session_id, :coupon_code
 
-  def initialize(session_id)
+  # coupon_code: the code the customer applied (kept in the session)
+  def initialize(session_id, coupon_code: nil)
     @session_id = session_id
+    @coupon_code = coupon_code.presence
   end
 
   def items
@@ -67,8 +69,28 @@ class CartService
     items.sum(&:subtotal)
   end
 
+  # The applied coupon, when it exists and this cart can use it
+  def coupon
+    return @coupon if defined?(@coupon)
+
+    found = Coupon.for_code(coupon_code)
+    @coupon = found&.applicable?(items) ? found : nil
+  end
+
+  # Why the applied code doesn't work for this cart (nil when it does, or none applied)
+  def coupon_error
+    return if coupon_code.blank? || coupon
+
+    Coupon.for_code(coupon_code)&.rejection_reason(items) || "That code isn't valid."
+  end
+
+  # Discount in KES (0 without a usable coupon)
+  def discount
+    coupon ? coupon.discount_for(items) : 0
+  end
+
   def total
-    subtotal # Can add tax, shipping, etc. later
+    [ subtotal - discount, 0 ].max
   end
 
   def empty?

@@ -27,6 +27,8 @@ Rails.application.routes.draw do
   resource :checkout, only: [ :new, :create ] do
     get :payment, on: :collection
     post :process_payment, on: :collection
+    post :apply_coupon, on: :collection
+    delete :remove_coupon, on: :collection
   end
 
   # For the Daraja STK callback (Push). Register this exact URL as the

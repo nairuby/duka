@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -63,6 +63,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
     t.string "status", default: "new", null: false
     t.string "subject"
     t.datetime "updated_at", null: false
+  end
+
+  create_table "coupons", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code", null: false
+    t.string "discount_type", null: false
+    t.decimal "value", precision: 10, scale: 2, null: false
+    t.decimal "min_order_amount", precision: 10, scale: 2
+    t.decimal "max_discount_amount", precision: 10, scale: 2
+    t.datetime "starts_at"
+    t.datetime "expires_at"
+    t.integer "usage_limit"
+    t.integer "usage_count", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.string "applies_to_category"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_coupons_on_code", unique: true
   end
 
   create_table "friendly_id_slugs", force: :cascade do |t|
@@ -138,6 +155,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
     t.uuid "user_id"
     t.datetime "stock_deducted_at"
     t.boolean "oversold", default: false, null: false
+    t.decimal "discount_total", precision: 10, scale: 2, default: "0.0", null: false
+    t.string "coupon_code"
+    t.integer "amount_due_kes"
+    t.uuid "coupon_id"
+    t.index ["coupon_id"], name: "index_orders_on_coupon_id"
     t.index ["email"], name: "index_orders_on_email"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["payment_status"], name: "index_orders_on_payment_status"
@@ -223,6 +245,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_170000) do
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
   add_foreign_key "order_items", "variants"
+  add_foreign_key "orders", "coupons", on_delete: :nullify
   add_foreign_key "orders", "users"
   add_foreign_key "payment_transactions", "orders"
   add_foreign_key "variants", "products"

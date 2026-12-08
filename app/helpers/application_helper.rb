@@ -39,6 +39,12 @@ module ApplicationHelper
     number_to_currency(converted_amount, unit: currency + " ", precision: 2)
   end
 
+  # An amount stored on an order, which is already in the order's currency
+  # (format_price converts from KES, so it would convert a USD order again)
+  def format_order_amount(order, amount)
+    number_to_currency(amount || 0, unit: "#{order.currency.presence || 'KES'} ", precision: 2)
+  end
+
   # Open Graph / Twitter Card tags for link previews. Called with no args in
   # the layout for a sensible site-wide default; pages override via
   # `content_for(:head) { og_meta_tags(...) }` (see products/show.html.erb).

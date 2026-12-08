@@ -45,6 +45,6 @@ class ApplicationController < ActionController::Base
 
   def current_cart
     session[:cart_id] ||= SecureRandom.uuid
-    @current_cart ||= CartService.new(session[:cart_id])
+    @current_cart ||= CartService.new(session[:cart_id], coupon_code: session[:coupon_code])
   end
 end
