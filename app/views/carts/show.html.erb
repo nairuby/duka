@@ -74,6 +74,12 @@
                 <span>Subtotal</span>
                 <span class="font-medium"><%= format_price(@cart.subtotal) %></span>
               </div>
+              <% if @cart.discount.positive? %>
+                <div class="flex justify-between text-green-700" id="discount-line">
+                  <span>Discount (<%= @cart.coupon.code %>)</span>
+                  <span class="font-medium">−<%= format_price(@cart.discount) %></span>
+                </div>
+              <% end %>
               <div class="flex justify-between text-gray-600">
                 <span>Shipping</span>
                 <span class="font-medium">Calculated at checkout</span>

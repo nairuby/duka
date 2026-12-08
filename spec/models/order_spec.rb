@@ -3,8 +3,12 @@
 # Table name: orders
 #
 #  id                   :uuid             not null, primary key
+#  amount_due_kes       :integer
 #  billing_address      :jsonb
+#  coupon_code          :string
+#  coupon_redeemed_at   :datetime
 #  currency             :string           default("KES")
+#  discount_total       :decimal(10, 2)   default(0.0), not null
 #  email                :string
 #  mpesa_receipt        :string
 #  notes                :text
@@ -31,11 +35,13 @@
 #  user_email           :string
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
+#  coupon_id            :uuid
 #  quikk_request_id     :string
 #  user_id              :uuid
 #
 # Indexes
 #
+#  index_orders_on_coupon_id       (coupon_id)
 #  index_orders_on_email           (email)
 #  index_orders_on_order_number    (order_number) UNIQUE
 #  index_orders_on_payment_status  (payment_status)
@@ -45,6 +51,7 @@
 #
 # Foreign Keys
 #
+#  fk_rails_...  (coupon_id => coupons.id) ON DELETE => nullify
 #  fk_rails_...  (user_id => users.id)
 #
 require 'rails_helper'

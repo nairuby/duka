@@ -67,18 +67,7 @@
 
       <!-- Order Totals -->
       <div class="space-y-3 border-t pt-6">
-        <div class="flex justify-between text-gray-600">
-          <span>Subtotal</span>
-          <span class="font-medium"><%= format_price(@order.subtotal) %></span>
-        </div>
-        <div class="flex justify-between text-gray-600">
-          <span>Shipping</span>
-          <span class="font-medium"><%= format_price(@order.shipping_cost) %></span>
-        </div>
-        <div class="border-t pt-3 flex justify-between text-xl font-bold text-gray-800">
-          <span>Total</span>
-          <span><%= format_price(@order.total) %></span>
-        </div>
+        <%= render "shared/order_totals", order: @order %>
       </div>
     </div>
 
@@ -119,7 +108,7 @@
           <div>
             <h3 class="font-bold text-orange-900 mb-2">Cash on Delivery</h3>
             <p class="text-orange-800 text-sm">
-              Please have <%= format_price(@order.total) %> ready when your order arrives. 
+              Please have <%= format_order_amount(@order, @order.total) %> ready when your order arrives. 
               Our delivery person will collect payment upon delivery.
             </p>
           </div>

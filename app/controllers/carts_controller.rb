@@ -101,6 +101,6 @@ class CartsController < ApplicationController
   end
 
   def set_cart
-    @cart = CartService.new(session[:cart_id])
+    @cart = CartService.new(session[:cart_id], coupon_code: session[:coupon_code])
   end
 end
