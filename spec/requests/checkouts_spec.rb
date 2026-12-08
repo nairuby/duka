@@ -158,6 +158,17 @@ RSpec.describe "Checkouts", type: :request do
       expect(order.payment_status).to eq("started")
     end
 
+    it "forgets the previous prompt's request id when retrying, so its old jobs stop" do
+      order.update!(payment_method: "mpesa", payment_status: "timed_out", quikk_request_id: "ws_CO_OLD")
+
+      post "/checkout/process_payment", params: { payment_method: "mpesa", mpesa_phone: "0712345678" }
+
+      expect(order.reload.payment_status).to eq("started")
+      expect(order.quikk_request_id).to be_nil
+      expect(Mpesa::VerifyPaymentJob.new.perform(order.id, Mpesa::VerifyPaymentJob::MAX_ATTEMPTS, "ws_CO_OLD")).to be_nil
+      expect(order.reload.payment_status).to eq("started")
+    end
+
     it "redirects to status page if an M-Pesa payment is already in progress" do
       order.update!(payment_method: "mpesa", payment_status: "started", updated_at: 30.seconds.ago)
 

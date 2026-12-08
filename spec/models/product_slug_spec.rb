@@ -23,6 +23,12 @@ RSpec.describe Product, "slugs", type: :model do
     expect(second.slug).to start_with("ruby-mug-")
   end
 
+  it "gives products named after reserved words (new, admin, images…) a suffixed slug instead of failing" do
+    product = Product.create!(name: "Images", price: 1500, currency: "KES")
+    expect(product).to be_persisted
+    expect(product.slug).to start_with("images-")
+  end
+
   it "finds a product by slug or by its old id" do
     product = Product.create!(name: "Ruby Mug", price: 1500, currency: "KES")
     expect(Product.friendly.find("ruby-mug")).to eq(product)
