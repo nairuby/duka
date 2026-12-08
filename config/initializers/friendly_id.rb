@@ -23,7 +23,8 @@ FriendlyId.defaults do |config|
   # When there is no good candidate, a UUID will be appended, matching the existing
   # conflict behavior.
 
-  # config.treat_reserved_as_conflict = true
+  # Products named e.g. "New" or "Images" get a suffixed slug instead of failing validation
+  config.treat_reserved_as_conflict = true
 
   #  ## Friendly Finders
   #
