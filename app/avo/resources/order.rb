@@ -41,6 +41,9 @@ class Avo::Resources::Order < Avo::BaseResource
     field :shipping_country, as: :text
 
     field :notes, as: :textarea, hide_on: [ :index ]
+    field :oversold, as: :boolean, readonly: true,
+      help: "Set when the order needed more stock than was left at confirmation. Check the order items and contact the customer."
+    field :stock_deducted_at, as: :date_time, readonly: true, hide_on: [ :index, :new, :edit ]
 
     field :order_items, as: :has_many, show_on: :show
 
