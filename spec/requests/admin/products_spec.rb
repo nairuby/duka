@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe "Admin::Products", type: :request do
-  let!(:product) { Product.create!(name: "Test Product", description: "Test", price: 29.99, currency: "USD") }
+  let!(:product) { Product.create!(name: "Test Product", description: "Test", price: 29.99, currency: "KES") }
 
   describe "GET /index" do
     it "returns http success" do
@@ -24,7 +24,7 @@ RSpec.describe "Admin::Products", type: :request do
           name: "New Product",
           description: "New description",
           price: 39.99,
-          currency: "USD"
+          currency: "KES"
         }
       }
       expect(response).to have_http_status(:redirect)

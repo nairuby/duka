@@ -20,5 +20,25 @@ RSpec.describe CurrencyConverter do
       # 258 KES / 129.0 = 2.0 USD
       expect(CurrencyConverter.convert(258.0, "KES", "USD")).to eq(2.0)
     end
+
+    it "converts between every pair of supported currencies and back" do
+      CurrencyConverter.supported.product(CurrencyConverter.supported).each do |from, to|
+        there = CurrencyConverter.convert(1290.0, from, to)
+        expect(CurrencyConverter.convert(there, to, from)).to be_within(0.01).of(1290.0)
+      end
+    end
+
+    it "raises a clear error for an unsupported currency" do
+      expect { CurrencyConverter.convert(10, "EUR", "KES") }
+        .to raise_error(CurrencyConverter::UnsupportedCurrency, /EUR/)
+      expect { CurrencyConverter.convert(10, "KES", "GBP") }
+        .to raise_error(CurrencyConverter::UnsupportedCurrency, /GBP/)
+    end
+  end
+
+  describe ".supported" do
+    it "lists KES and USD" do
+      expect(CurrencyConverter.supported).to contain_exactly("KES", "USD")
+    end
   end
 end
