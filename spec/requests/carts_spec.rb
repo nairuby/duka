@@ -47,6 +47,22 @@ RSpec.describe "Carts", type: :request do
       expect(json["message"]).to include("available in stock")
     end
 
+    it "shows the out-of-stock message via turbo_stream instead of a 500" do
+      post add_item_cart_path, params: { product_id: product.id, variant_id: variant.id, quantity: 20 }, as: :turbo_stream
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include('action="prepend" target="flash-container"')
+      expect(response.body).to include("available in stock")
+    end
+
+    it "doesn't turn unexpected errors into a customer-facing message" do
+      post add_item_cart_path, params: { product_id: product.id, variant_id: SecureRandom.uuid, quantity: 1 }, as: :turbo_stream
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.media_type).not_to eq("text/vnd.turbo-stream.html")
+    end
+
     it "handles stock limit errors via HTML format" do
       post add_item_cart_path, params: { product_id: product.id, variant_id: variant.id, quantity: 20 }
       expect(response).to redirect_to(root_path)
@@ -73,6 +89,17 @@ RSpec.describe "Carts", type: :request do
       expect(response).to redirect_to(cart_path)
       follow_redirect!
       expect(flash[:alert]).to include("available in stock")
+    end
+
+    it "shows the out-of-stock message when updating quantity via turbo_stream" do
+      post add_item_cart_path, params: { product_id: product.id, variant_id: variant.id, quantity: 1 }
+      item = CartItem.last
+
+      patch update_quantity_cart_path(item.id), params: { quantity: 20 }, as: :turbo_stream
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('target="flash-container"')
+      expect(response.body).to include("available in stock")
     end
 
     it "updates item quantity via turbo_stream" do
