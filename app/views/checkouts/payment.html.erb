@@ -120,18 +120,10 @@
           <h2 class="text-xl font-bold text-gray-900 mb-4">Order Total</h2>
           
           <div class="space-y-3">
-            <div class="flex justify-between">
-              <span>Subtotal</span>
-              <span class="font-medium"><%= format_price(@order.subtotal) %></span>
-            </div>
-            <div class="flex justify-between">
-              <span>Shipping</span>
-              <span class="font-medium"><%= format_price(@order.shipping_cost) %></span>
-            </div>
-            <div class="border-t pt-3 flex justify-between text-xl font-bold text-gray-800">
-              <span>Total</span>
-              <span><%= format_price(@order.total) %></span>
-            </div>
+            <%= render "shared/order_totals", order: @order %>
+            <% if @order.currency != "KES" %>
+              <p class="text-xs text-gray-500">M-Pesa charges KES <%= number_with_delimiter(@order.amount_due_in_kes) %>.</p>
+            <% end %>
           </div>
           
           <!-- Shipping Info -->

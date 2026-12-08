@@ -9,6 +9,9 @@ Order Details:
 <% end %>
 
 Subtotal: <%= number_to_currency(@order.subtotal, unit: @order.currency + " ") %>
+<% if @order.discount_total.to_d.positive? %>
+Discount<%= " (#{@order.coupon_code})" if @order.coupon_code.present? %>: -<%= number_to_currency(@order.discount_total, unit: @order.currency + " ") %>
+<% end %>
 Shipping: <%= number_to_currency(@order.shipping_cost, unit: @order.currency + " ") %>
 Total: <%= number_to_currency(@order.total, unit: @order.currency + " ") %>
 

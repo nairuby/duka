@@ -30,6 +30,10 @@ class Avo::Resources::Order < Avo::BaseResource
     field :payment_reference, as: :text
 
     field :subtotal, as: :number, sortable: true, format_using: -> { number_to_currency(value, unit: record.currency + " ") }
+    field :discount_total, as: :number, readonly: true, format_using: -> { number_to_currency(value, unit: record.currency + " ") }
+    field :coupon_code, as: :text, readonly: true
+    field :coupon, as: :belongs_to, readonly: true, hide_on: [ :index ]
+    field :amount_due_kes, as: :number, readonly: true, hide_on: [ :index ], help: "What M-Pesa is asked for, in whole KES"
     field :shipping_cost, as: :number, format_using: -> { number_to_currency(value, unit: record.currency + " ") }
     field :total, as: :number, sortable: true, format_using: -> { number_to_currency(value, unit: record.currency + " ") }
     field :currency, as: :text

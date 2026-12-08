@@ -16,6 +16,18 @@ RSpec.describe "Avo Admin Endpoints", type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it "lets admins list and create coupons" do
+      Coupon.create!(code: "LISTED", discount_type: "percentage", value: 10)
+      get "/avo/resources/coupons"
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("LISTED")
+
+      expect {
+        post "/avo/resources/coupons", params: { coupon: { code: "newcode", discount_type: "fixed_amount", value: "500", active: "1" } }
+      }.to change(Coupon, :count).by(1)
+      expect(Coupon.find_by(code: "NEWCODE")).to be_present
+    end
+
     it "opens a product in Avo by its slug" do
       product = Product.create!(name: "Avo Slug Tee", price: 1000, currency: "KES")
       get "/avo/resources/products/#{product.to_param}"

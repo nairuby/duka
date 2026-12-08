@@ -1,0 +1,19 @@
+<%# Totals of a placed order, in the order's own currency %>
+<div class="flex justify-between text-gray-600">
+  <span>Subtotal</span>
+  <span class="font-medium"><%= format_order_amount(order, order.subtotal) %></span>
+</div>
+<% if order.discount_total.to_d.positive? %>
+  <div class="flex justify-between text-green-700" id="discount-line">
+    <span>Discount<%= " (#{order.coupon_code})" if order.coupon_code.present? %></span>
+    <span class="font-medium">−<%= format_order_amount(order, order.discount_total) %></span>
+  </div>
+<% end %>
+<div class="flex justify-between text-gray-600">
+  <span>Shipping</span>
+  <span class="font-medium"><%= format_order_amount(order, order.shipping_cost) %></span>
+</div>
+<div class="border-t pt-3 flex justify-between text-lg font-bold text-gray-800">
+  <span>Total</span>
+  <span><%= format_order_amount(order, order.total) %></span>
+</div>

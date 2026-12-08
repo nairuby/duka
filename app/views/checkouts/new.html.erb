@@ -122,21 +122,8 @@
             <% end %>
           </div>
           
-          <!-- Totals -->
-          <div class="space-y-3 border-t pt-4">
-            <div class="flex justify-between text-gray-600">
-              <span>Subtotal</span>
-              <span class="font-medium"><%= format_price(current_cart.total) %></span>
-            </div>
-            <div class="flex justify-between text-gray-600">
-              <span>Shipping</span>
-              <span class="font-medium">Calculated at next step</span>
-            </div>
-            <div class="border-t pt-3 flex justify-between text-lg font-bold text-gray-800">
-              <span>Total</span>
-              <span><%= format_price(current_cart.total) %>+</span>
-            </div>
-          </div>
+          <!-- Discount code and totals -->
+          <%= render "checkouts/summary_totals", alert: @coupon_alert %>
           
           <!-- Security Badge -->
           <div class="mt-6 p-4 bg-green-50 rounded-lg">

@@ -1,5 +1,5 @@
 class CheckoutsController < ApplicationController
-  before_action :ensure_cart_not_empty, only: [ :new, :create ]
+  before_action :ensure_cart_not_empty, only: [ :new, :create, :apply_coupon, :remove_coupon ]
 
   def new
     @order = Order.new(
@@ -15,6 +15,14 @@ class CheckoutsController < ApplicationController
       return redirect_to cart_path, alert: stock_shortage_message(shortages)
     end
 
+    # The applied code may have expired or run out since it was applied
+    if (coupon_error = current_cart.coupon_error)
+      session.delete(:coupon_code)
+      @order = Order.new(checkout_params)
+      @coupon_alert = "Your code was removed: #{coupon_error}"
+      return render :new, status: :unprocessable_content
+    end
+
     @order = Order.create_from_cart(
       current_cart,
       current_user,
@@ -24,6 +32,8 @@ class CheckoutsController < ApplicationController
     if @order.persisted?
       # Store order ID in session for payment processing
       session[:pending_order_id] = @order.id
+      # The order keeps the code and discount; a new checkout starts without one
+      session.delete(:coupon_code)
 
       # Redirect to payment selection
       redirect_to payment_checkout_path, notice: "Order created successfully. Please select payment method."
@@ -31,6 +41,29 @@ class CheckoutsController < ApplicationController
       flash.now[:alert] = "There was an error creating your order."
       render :new, status: :unprocessable_content
     end
+  end
+
+  # POST /checkout/apply_coupon (from the order summary's Turbo Frame, so the
+  # shipping details already typed stay put)
+  def apply_coupon
+    coupon = Coupon.for_code(params[:coupon_code])
+    reason = coupon ? coupon.rejection_reason(current_cart.items) : "That code isn't valid."
+
+    if reason
+      session.delete(:coupon_code)
+      flash[:coupon_alert] = reason
+    else
+      session[:coupon_code] = coupon.code
+      flash[:coupon_notice] = "#{coupon.code} applied: #{coupon.summary}."
+    end
+    redirect_to new_checkout_path
+  end
+
+  # DELETE /checkout/remove_coupon
+  def remove_coupon
+    session.delete(:coupon_code)
+    flash[:coupon_notice] = "Code removed."
+    redirect_to new_checkout_path
   end
 
   def payment
