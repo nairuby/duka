@@ -42,9 +42,10 @@ module ProductImagesHelper
     [ asset_url(FALLBACK_IMAGE) ]
   end
 
-  # Variants as JSON for the product page, each with the photo of its colour:
-  # an uploaded image tied to the variant, else its legacy image_url
-  def product_variants_json(product, variants)
+  # Variants for the product page's JavaScript, each with the photo of its
+  # colour: an uploaded image tied to the variant, else its legacy image_url.
+  # (Call .to_json in the view: Rails escapes <, > and & in JSON.)
+  def product_variants_data(product, variants)
     images_by_variant = product.gallery_images.select(&:variant_id).group_by(&:variant_id)
     variants.map do |variant|
       image = images_by_variant[variant.id]&.first
@@ -52,6 +53,6 @@ module ProductImagesHelper
         "image_id" => image&.id,
         "image_url" => image ? product_image_path(image) : variant.image_url.presence
       )
-    end.to_json
+    end
   end
 end

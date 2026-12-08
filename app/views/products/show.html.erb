@@ -286,6 +286,6 @@
 
 <script>
   // Store variants data for JavaScript access
-  window.productVariants = <%= raw json_escape(product_variants_json(@product, @variants)) %>;
-  window.productImageUrl = <%= raw json_escape((@product.primary_image ? product_image_path(@product.primary_image) : @product.image_url.presence).to_json) %>;
+  window.productVariants = <%= raw product_variants_data(@product, @variants).to_json %>;
+  window.productImageUrl = <%= raw (@product.primary_image ? product_image_path(@product.primary_image) : @product.image_url.presence).to_json %>;
 </script>

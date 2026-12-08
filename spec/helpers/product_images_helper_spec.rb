@@ -55,14 +55,14 @@ RSpec.describe ProductImagesHelper, type: :helper do
     end
   end
 
-  describe "#product_variants_json" do
+  describe "#product_variants_data" do
     it "gives each variant the photo uploaded for it, else its legacy URL" do
       red = Variant.create!(product: product, size: "M", color: "Red", stock_quantity: 3, sku: "TEE-M-R")
       blue = Variant.create!(product: product, size: "M", color: "Blue", stock_quantity: 3, sku: "TEE-M-B",
                              image_url: "https://example.com/blue.jpg")
       red_photo = upload(variant: red)
 
-      data = JSON.parse(helper.product_variants_json(product, [ red, blue ])).index_by { |v| v["sku"] }
+      data = helper.product_variants_data(product, [ red, blue ]).index_by { |v| v["sku"] }
       expect(data["TEE-M-R"]["image_id"]).to eq(red_photo.id)
       expect(data["TEE-M-R"]["image_url"]).to include("/rails/active_storage/")
       expect(data["TEE-M-B"]["image_id"]).to be_nil
