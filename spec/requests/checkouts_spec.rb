@@ -116,6 +116,14 @@ RSpec.describe "Checkouts", type: :request do
       expect(order.payment_method).to eq("cash_on_delivery")
     end
 
+    it "redirects back with an alert for card payments, which aren't available yet" do
+      post "/checkout/process_payment", params: { payment_method: "card" }
+
+      expect(response).to redirect_to(payment_checkout_path)
+      follow_redirect!
+      expect(flash[:alert]).to include("Please select a valid payment method")
+    end
+
     it "requires phone number for M-Pesa payments" do
       post "/checkout/process_payment", params: { payment_method: "mpesa", mpesa_phone: "" }
 
