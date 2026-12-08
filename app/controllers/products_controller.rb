@@ -15,12 +15,15 @@ class ProductsController < ApplicationController
   end
 
   def show
+    # Old /products/<uuid> links: send them (and search engines) to the slug URL
+    return redirect_to(product_path(@product), status: :moved_permanently) if params[:id] != @product.to_param
+
     @variants = @product.variants.includes(:product)
   end
 
   private
 
   def set_product
-    @product = Product.find(params[:id])
+    @product = Product.friendly.find(params[:id])
   end
 end
