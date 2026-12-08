@@ -220,8 +220,12 @@ class Order < ApplicationRecord
   def deduct_stock!
     shortfalls = []
 
-    order_items.select(&:variant_id).sort_by(&:variant_id).each do |item|
-      variant = Variant.lock.find(item.variant_id)
+    items = order_items.select(&:variant_id)
+    variants = lock_variants(items)
+    items.sort_by(&:variant_id).each do |item|
+      variant = variants[item.variant_id]
+      next unless variant
+
       deducted = [ variant.stock_quantity, item.quantity ].min
       variant.update!(stock_quantity: variant.stock_quantity - deducted)
       item.update!(stock_deducted_quantity: deducted)
@@ -236,12 +240,22 @@ class Order < ApplicationRecord
   def restore_stock!
     return if stock_deducted_at.nil?
 
-    order_items.select { |item| item.variant_id && item.stock_deducted_quantity.positive? }.sort_by(&:variant_id).each do |item|
-      variant = Variant.lock.find(item.variant_id)
+    items = order_items.select { |item| item.variant_id && item.stock_deducted_quantity.positive? }
+    variants = lock_variants(items)
+    items.sort_by(&:variant_id).each do |item|
+      variant = variants[item.variant_id]
+      next unless variant
+
       variant.update!(stock_quantity: variant.stock_quantity + item.stock_deducted_quantity)
       item.update!(stock_deducted_quantity: 0)
     end
     update!(stock_deducted_at: nil)
+  end
+
+  # Locks the items' variant rows in one query, in id order (so two orders
+  # locking the same variants can't deadlock), keyed by id
+  def lock_variants(items)
+    Variant.where(id: items.map(&:variant_id).uniq).order(:id).lock.index_by(&:id)
   end
 
   def report_oversold(shortfalls)
