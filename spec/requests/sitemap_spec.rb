@@ -42,7 +42,7 @@ RSpec.describe "XML Sitemap", type: :request do
       expect(response.body).to include("<loc>http://www.example.com/about_us</loc>")
       expect(response.body).to include("<loc>http://www.example.com/contact</loc>")
       expect(response.body).to include("<loc>http://www.example.com/categories/Shirts</loc>")
-      expect(response.body).to include("<loc>http://www.example.com/products/#{product.id}</loc>")
+      expect(response.body).to include("<loc>http://www.example.com/products/#{product.slug}</loc>")
     end
 
     it "includes image metadata for products" do

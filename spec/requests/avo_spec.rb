@@ -16,6 +16,13 @@ RSpec.describe "Avo Admin Endpoints", type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it "opens a product in Avo by its slug" do
+      product = Product.create!(name: "Avo Slug Tee", price: 1000, currency: "KES")
+      get "/avo/resources/products/#{product.to_param}"
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Avo Slug Tee")
+    end
+
     it "renders the orders index resource" do
       get "/avo/resources/orders"
       expect(response).to have_http_status(:success)

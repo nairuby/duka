@@ -1,5 +1,9 @@
 class Avo::Resources::Product < Avo::BaseResource
   self.title = :name
+  # Product URLs use friendly_id slugs; Avo links with to_param, so look up by slug (or id)
+  self.find_record_method = -> {
+    id.is_a?(Array) ? query.where(id: id).or(query.where(slug: id)) : query.friendly.find(id)
+  }
   self.includes = [ :variants ]
 
   self.search = {
