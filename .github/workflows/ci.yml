@@ -18,8 +18,8 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Test product selection guidance
-        run: node --test spec/javascript/product_detail_controller_test.mjs
+      - name: Test Stimulus controllers
+        run: node --test "spec/javascript/*_test.mjs"
 
   scan_ruby:
     runs-on: ubuntu-latest

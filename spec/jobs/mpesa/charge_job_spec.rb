@@ -63,7 +63,7 @@ RSpec.describe Mpesa::ChargeJob, type: :job do
     it "marks the order as started, stores the CheckoutRequestID, and schedules reconciliation" do
       expect {
         described_class.perform_now(order.id, "0712345678")
-      }.to have_enqueued_job(Mpesa::VerifyPaymentJob).with(order.id)
+      }.to have_enqueued_job(Mpesa::VerifyPaymentJob).with(order.id, 1, "ws_CO_191220191020363925")
 
       order.reload
       expect(order.payment_method).to eq("mpesa")
