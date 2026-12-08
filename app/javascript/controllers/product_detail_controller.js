@@ -78,6 +78,10 @@ export default class extends Controller {
           this.productImageTarget.src = newSrc
         }
       }
+      // An uploaded photo of this colour: highlight it in the gallery too
+      if (variant.image_id) {
+        window.dispatchEvent(new CustomEvent("gallery:select", { detail: { id: variant.image_id } }))
+      }
     } else {
       this.stockInfoTarget.textContent = "This combination is unavailable"
       this.setCartAvailability(false, "This size and color combination is unavailable. Please choose another option.")

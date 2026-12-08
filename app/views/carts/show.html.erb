@@ -29,8 +29,8 @@
             <div class="bg-white rounded-xl shadow-md p-6 flex items-center space-x-4">
               <!-- Product Image -->
               <div class="w-24 h-24 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
-                <% if item.product.image_url.present? %>
-                  <%= image_tag item.product.image_url, alt: item.product.name, class: "w-full h-full object-cover" %>
+                <% if product_image?(item.product) %>
+                  <%= product_image_tag item.product, size: :thumb, class: "w-full h-full object-cover" %>
                 <% else %>
                   <div class="w-full h-full flex items-center justify-center">
                     <i class="fas fa-image text-3xl text-gray-300"></i>
@@ -111,8 +111,8 @@
             <% @suggested_products.each do |product| %>
               <%= link_to product_path(product), class: "group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1" do %>
                 <div class="relative overflow-hidden h-48 bg-gray-100">
-                  <% if product.image_url.present? %>
-                    <%= image_tag product.image_url, alt: product.name, class: "w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" %>
+                  <% if product_image?(product) %>
+                    <%= product_image_tag product, size: :card, class: "w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" %>
                   <% else %>
                     <div class="w-full h-full flex items-center justify-center">
                       <i class="fas fa-image text-4xl text-gray-300"></i>

@@ -69,10 +69,8 @@
             
             <!-- Product Image -->
             <div class="w-full h-64 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
-              <% if product.image_url.present? %>
-                <img src="<%= product.image_url %>" 
-                     alt="<%= product.name %>" 
-                     class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <% if product_image?(product) %>
+                <%= product_image_tag product, size: :card, class: "w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" %>
               <% else %>
                 <div class="text-center">
                   <i class="fas fa-image text-4xl text-gray-400 mb-2"></i>

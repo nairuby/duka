@@ -82,3 +82,41 @@ sudo systemctl status solid_queue --no-pager
 A crash loop that logs a `Bundler::GemfileError` mentioning `windows` means the
 unit is running the wrong Ruby — check `ExecStart`/`PATH` in
 `deploy/solid_queue.service` point at the asdf shims, not system Ruby.
+
+## Product images (Active Storage, local disk)
+
+Product photos are uploaded in Avo (Products → a product → **Product images**) and
+stored with Active Storage on the app server's disk (`config.active_storage.service = :local`
+in production). Resized copies (thumbnail, card, large, all WebP) are made on first view.
+
+### One-time setup (on the app server)
+
+1. **libvips** is needed to resize images (the `image_processing` gem uses it). Without it,
+   resized images fail to load:
+   ```sh
+   sudo apt-get install -y libvips42
+   vips --version   # check
+   ```
+2. **Storage is shared across releases**: `storage` is already in Capistrano's
+   `linked_dirs` (`config/deploy.rb`), so uploads survive deploys. Make sure the
+   folder exists and is writable by the app user: `mkdir -p <deploy_to>/shared/storage`.
+3. **Back it up.** Uploaded photos live in `<deploy_to>/shared/storage`, *not* in the
+   database, so database backups don't include them. Add that folder to the server's
+   backups (e.g. a nightly `rsync` or DigitalOcean droplet backups).
+
+### Moving existing photos over
+
+Products that still use a pasted `image_url` keep showing it until they have an upload.
+To download those URLs into uploads (safe to re-run; failures are listed and skipped):
+
+```sh
+bundle exec rails product_images:import_legacy
+```
+
+Once every product has uploads, the `image_url` columns can be dropped in a later release.
+
+### Moving to S3-compatible storage later
+
+If the app ever runs on more than one server, switch to DigitalOcean Spaces (or S3):
+add `aws-sdk-s3`, a `spaces` service in `config/storage.yml` with credentials, set
+`config.active_storage.service = :spaces`, and copy `shared/storage` across.
