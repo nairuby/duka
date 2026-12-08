@@ -1,9 +1,9 @@
 Rails.application.routes.draw do
   devise_for :users
   mount_avo
-  namespace :admin do
-    resources :products
-  end
+  # The old hand-rolled product admin was removed; products are managed in Avo,
+  # which requires a signed-in admin. Keep old bookmarks working.
+  get "admin/products(/*rest)", to: redirect("/avo/resources/products")
   resources :products, only: [ :index, :show ]
   resources :categories, only: [ :index, :show ], param: :name
 
