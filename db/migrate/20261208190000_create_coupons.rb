@@ -21,6 +21,8 @@ class CreateCoupons < ActiveRecord::Migration[8.1]
       t.decimal :discount_total, precision: 10, scale: 2, null: false, default: 0
       # Kept as text: the order still shows its code if the coupon is deleted later
       t.string :coupon_code
+      # Set when the order counted as one use of its coupon (cleared if cancelled)
+      t.datetime :coupon_redeemed_at
       # What M-Pesa is asked for, in whole shillings, fixed when the order is created
       t.integer :amount_due_kes
     end

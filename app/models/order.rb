@@ -6,6 +6,7 @@
 #  amount_due_kes       :integer
 #  billing_address      :jsonb
 #  coupon_code          :string
+#  coupon_redeemed_at   :datetime
 #  currency             :string           default("KES")
 #  discount_total       :decimal(10, 2)   default(0.0), not null
 #  email                :string
@@ -229,6 +230,7 @@ class Order < ApplicationRecord
     with_lock do
       update!(status: "cancelled")
       restore_stock!
+      release_coupon!
     end
     true
   end
@@ -290,10 +292,19 @@ class Order < ApplicationRecord
     self.total = [ (subtotal || 0) - (discount_total || 0) + (shipping_cost || 0), 0 ].max
   end
 
+  # A cancelled order gives its coupon use back, if it counted as one
+  def release_coupon!
+    return if coupon.nil? || coupon_redeemed_at.nil?
+
+    coupon.release!
+    update!(coupon_redeemed_at: nil)
+  end
+
   # Counts the coupon once, when the order is first confirmed (paid or cash on
   # delivery). Abandoned and failed orders never count.
   def redeem_coupon!
-    return if coupon.nil? || coupon.redeem!
+    return if coupon.nil?
+    return update!(coupon_redeemed_at: Time.current) if coupon.redeem!
 
     message = "Coupon #{coupon_code} used past its limit by order #{order_number}"
     Rails.logger.warn(message)

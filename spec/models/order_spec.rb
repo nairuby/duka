@@ -6,6 +6,7 @@
 #  amount_due_kes       :integer
 #  billing_address      :jsonb
 #  coupon_code          :string
+#  coupon_redeemed_at   :datetime
 #  currency             :string           default("KES")
 #  discount_total       :decimal(10, 2)   default(0.0), not null
 #  email                :string

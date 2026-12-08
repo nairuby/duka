@@ -94,6 +94,30 @@ RSpec.describe Order, "coupons", type: :model do
       expect(coupon.reload.usage_count).to eq(0)
     end
 
+    it "gives the use back when a confirmed order is cancelled" do
+      order = place_order("COUNTME")
+      order.confirm!
+      expect(coupon.reload.usage_count).to eq(1)
+
+      order.cancel!
+
+      expect(coupon.reload.usage_count).to eq(0)
+      expect(order.reload.coupon_redeemed_at).to be_nil
+    end
+
+    it "doesn't give back a use that was never counted" do
+      other = place_order("COUNTME")
+      other.confirm!
+      coupon.update!(usage_limit: 1)
+      over_limit = place_order(nil).tap { |o| o.update!(coupon: coupon, coupon_code: coupon.code) }
+      allow(Rails.error).to receive(:report)
+      over_limit.confirm!
+
+      over_limit.cancel!
+
+      expect(coupon.reload.usage_count).to eq(1)
+    end
+
     it "honours an order that pays after the limit ran out, and reports it" do
       order = place_order("COUNTME")
       coupon.update!(usage_count: 5)

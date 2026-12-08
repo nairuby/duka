@@ -106,6 +106,11 @@ class Coupon < ApplicationRecord
           .update_all("usage_count = usage_count + 1") == 1
   end
 
+  # Gives back one use (an order that used the code was cancelled)
+  def release!
+    Coupon.where(id: id).where("usage_count > 0").update_all("usage_count = usage_count - 1")
+  end
+
   def summary
     amount = percentage? ? "#{value.to_s.sub(/\.0+\z/, '')}% off" : "KES #{format_kes(value)} off"
     applies_to_category.present? ? "#{amount} #{applies_to_category.downcase}" : amount

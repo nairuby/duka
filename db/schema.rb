@@ -132,6 +132,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.boolean "oversold", default: false, null: false
     t.decimal "discount_total", precision: 10, scale: 2, default: "0.0", null: false
     t.string "coupon_code"
+    t.datetime "coupon_redeemed_at"
     t.integer "amount_due_kes"
     t.uuid "coupon_id"
     t.index ["coupon_id"], name: "index_orders_on_coupon_id"
