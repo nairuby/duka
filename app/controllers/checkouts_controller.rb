@@ -10,6 +10,11 @@ class CheckoutsController < ApplicationController
   end
 
   def create
+    shortages = current_cart.stock_shortages
+    if shortages.any?
+      return redirect_to cart_path, alert: stock_shortage_message(shortages)
+    end
+
     @order = Order.create_from_cart(
       current_cart,
       current_user,
@@ -44,14 +49,9 @@ class CheckoutsController < ApplicationController
       return redirect_to mpesa_status_checkout_path(id: @order.id), alert: "A payment is already in progress for this order."
     end
 
+    # Card payments aren't implemented yet (the radio is disabled); unknown
+    # methods, including "card", fall through to the error below.
     case payment_method
-    when "card"
-      # Redirect to card payment (Stripe/PayPal - to be implemented)
-      redirect_to card_payment_path(@order), notice: "Redirecting to card payment..."
-      # when "bank_transfer"
-      # Show bank transfer instructions
-      # @order.update(payment_method: "bank_transfer")
-      # redirect_to bank_transfer_instructions_path(@order)
     when "cash_on_delivery"
       # Mark as cash on delivery
       @order.update(payment_method: "cash_on_delivery")
@@ -129,6 +129,13 @@ class CheckoutsController < ApplicationController
     if current_cart.empty?
       redirect_to cart_path, alert: "Your cart is empty. Add some products first!"
     end
+  end
+
+  def stock_shortage_message(shortages)
+    details = shortages.map do |item|
+      "#{item.product.name} (#{item.variant.size} / #{item.variant.color}): only #{item.variant.stock_quantity} left"
+    end
+    "Some items no longer have enough stock. Please update your cart: #{details.join('; ')}."
   end
 
   def clear_cart

@@ -2,17 +2,18 @@
 #
 # Table name: order_items
 #
-#  id              :uuid             not null, primary key
-#  price           :decimal(10, 2)   not null
-#  product_name    :string
-#  quantity        :integer          default(1), not null
-#  subtotal        :decimal(10, 2)   not null
-#  variant_details :string
-#  created_at      :datetime         not null
-#  updated_at      :datetime         not null
-#  order_id        :uuid             not null
-#  product_id      :uuid             not null
-#  variant_id      :uuid
+#  id                      :uuid             not null, primary key
+#  price                   :decimal(10, 2)   not null
+#  product_name            :string
+#  quantity                :integer          default(1), not null
+#  stock_deducted_quantity :integer          default(0), not null
+#  subtotal                :decimal(10, 2)   not null
+#  variant_details         :string
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  order_id                :uuid             not null
+#  product_id              :uuid             not null
+#  variant_id              :uuid
 #
 # Indexes
 #
