@@ -22,6 +22,8 @@
 #  fk_rails_...  (product_id => products.id)
 #
 class Variant < ApplicationRecord
+  # Photos of this variant's colour, uploaded on the product (#240)
+  has_many :product_images, dependent: :nullify
   belongs_to :product
 
   validates :size, presence: true

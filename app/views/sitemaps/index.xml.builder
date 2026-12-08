@@ -53,11 +53,13 @@ xml.urlset(
       xml.lastmod product.updated_at.iso8601
       xml.changefreq "weekly"
       xml.priority "0.8"
-      if product.image_url.present?
-        xml.tag!("image:image") do
-          xml.tag!("image:loc", product.image_url)
-          xml.tag!("image:title", product.name)
-          xml.tag!("image:caption", product.description.presence || product.name)
+      if product_image?(product)
+        product_image_urls(product).each do |image_url|
+          xml.tag!("image:image") do
+            xml.tag!("image:loc", image_url)
+            xml.tag!("image:title", product.name)
+            xml.tag!("image:caption", product.description.presence || product.name)
+          end
         end
       end
     end

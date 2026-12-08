@@ -2,7 +2,7 @@ class ProductsController < ApplicationController
   before_action :set_product, only: [ :show ]
 
   def index
-    @products = Product.all
+    @products = Product.with_images
 
     if params[:q].present?
       query = "%#{params[:q].to_s.strip.downcase}%"

@@ -16,6 +16,20 @@ RSpec.describe "Avo Admin Endpoints", type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it "lets admins upload a product photo" do
+      product = Product.create!(name: "Avo Photo Tee", price: 1000, currency: "KES")
+      get "/avo/resources/product_images"
+      expect(response).to have_http_status(:success)
+
+      expect {
+        post "/avo/resources/product_images", params: {
+          product_image: { product_id: product.id, position: "0", alt_text: "Front",
+                           file: Rack::Test::UploadedFile.new(file_fixture("product.png"), "image/png") }
+        }
+      }.to change { product.product_images.count }.by(1)
+      expect(product.primary_image.alt).to eq("Front")
+    end
+
     it "renders the orders index resource" do
       get "/avo/resources/orders"
       expect(response).to have_http_status(:success)

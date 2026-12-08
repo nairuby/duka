@@ -95,10 +95,9 @@
             <!-- Product Image Container -->
             <div class="relative z-10 flex justify-center mb-4 sm:mb-6 overflow-hidden rounded-2xl">
               <div class="w-64 h-64 sm:w-72 sm:h-72 lg:w-80 lg:h-80 bg-gradient-to-br from-red-100 to-orange-100 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex items-center justify-center">
-                <% if @featured_product.image_url.present? %>
-                  <%= image_tag @featured_product.image_url, 
-                      class: "w-full h-full object-cover rounded-lg sm:rounded-xl group-hover:scale-110 transition-transform duration-700", 
-                      alt: @featured_product.name %>
+                <% if product_image?(@featured_product) %>
+                  <%= product_image_tag @featured_product, size: :large, loading: "eager", fetchpriority: "high",
+                      class: "w-full h-full object-cover rounded-lg sm:rounded-xl group-hover:scale-110 transition-transform duration-700" %>
                 <% else %>
                   <%# Temporary placeholder - will use database image when available %>
                   <%= image_tag asset_path("pattern-shirt.png"), 

@@ -127,14 +127,13 @@ module SeoHelper
   end
 
   def product_json_ld(product)
-    image = product.image_url.presence || asset_url("arc_logo_coloured.png")
     currency = product.currency.presence || "KES"
 
     data = {
       "@context": "https://schema.org",
       "@type": "Product",
       "name": product.name,
-      "image": [ image ],
+      "image": product_image_urls(product),
       "description": product.description.presence || "#{product.name} — official African Ruby Community merchandise.",
       "sku": product.id.to_s,
       "brand": {

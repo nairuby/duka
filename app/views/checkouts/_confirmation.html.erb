@@ -43,8 +43,8 @@
           <% @order.order_items.each do |item| %>
             <div class="flex items-start space-x-4 pb-4 border-b last:border-b-0">
               <div class="w-20 h-20 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
-                <% if item.product.image_url.present? %>
-                  <%= image_tag item.product.image_url, alt: item.product_name, class: "w-full h-full object-cover" %>
+                <% if product_image?(item.product) %>
+                  <%= product_image_tag item.product, size: :thumb, alt: item.product_name, class: "w-full h-full object-cover" %>
                 <% else %>
                   <div class="w-full h-full flex items-center justify-center">
                     <i class="fas fa-image text-2xl text-gray-300"></i>

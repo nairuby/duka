@@ -20,7 +20,9 @@ class Avo::Resources::Product < Avo::BaseResource
       include_blank: "Select Category",
       filterable: true,
       sortable: true
-    field :image_url, as: :text, help: "Enter the URL of the product image"
+    field :image_url, as: :text,
+      help: "Legacy: only used while the product has no uploaded photos. Upload photos under \"Product images\" instead."
+    field :product_images, as: :has_many, show_on: :show
     field :variants, as: :has_many, show_on: :show
     field :created_at, as: :date_time, sortable: true, hide_on: [ :new, :edit ]
     field :updated_at, as: :date_time, sortable: true, hide_on: [ :new, :edit ]

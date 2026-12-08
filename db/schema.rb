@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -163,6 +163,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
     t.index ["transaction_type"], name: "index_payment_transactions_on_transaction_type"
   end
 
+  create_table "product_images", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "product_id", null: false
+    t.uuid "variant_id"
+    t.integer "position", default: 0, null: false
+    t.string "alt_text"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id", "position"], name: "index_product_images_on_product_id_and_position"
+    t.index ["product_id"], name: "index_product_images_on_product_id"
+    t.index ["variant_id"], name: "index_product_images_on_variant_id"
+  end
+
   create_table "products", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "category"
     t.datetime "created_at", null: false
@@ -222,5 +234,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
   add_foreign_key "order_items", "variants"
   add_foreign_key "orders", "users"
   add_foreign_key "payment_transactions", "orders"
+  add_foreign_key "product_images", "products", on_delete: :cascade
+  add_foreign_key "product_images", "variants", on_delete: :nullify
   add_foreign_key "variants", "products"
 end
