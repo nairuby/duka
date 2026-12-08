@@ -75,6 +75,11 @@ class CartService
     items.empty?
   end
 
+  # Cart items whose quantity is more than their variant has in stock right now
+  def stock_shortages
+    items.select { |item| item.variant && item.quantity > item.variant.reload.stock_quantity }
+  end
+
   def currency
     # Prefer Current.currency if available, then product's currency, then default KES
     Current.currency || items.first&.product&.currency || "KES"

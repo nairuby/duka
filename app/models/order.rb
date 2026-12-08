@@ -9,6 +9,7 @@
 #  mpesa_receipt        :string
 #  notes                :text
 #  order_number         :string
+#  oversold             :boolean          default(FALSE), not null
 #  payment_completed_at :datetime
 #  payment_initiated_at :datetime
 #  payment_method       :string
@@ -24,6 +25,7 @@
 #  shipping_name        :string
 #  shipping_postal_code :string
 #  status               :string           default("cart"), not null
+#  stock_deducted_at    :datetime
 #  subtotal             :decimal(10, 2)
 #  total                :decimal(10, 2)   default(0.0), not null
 #  user_email           :string
@@ -46,6 +48,9 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class Order < ApplicationRecord
+  # Raised (and reported, not thrown) when an order needs more stock than is left
+  class OversoldError < StandardError; end
+
   belongs_to :user, optional: true
   has_many :order_items, dependent: :destroy
   has_many :payment_transactions, dependent: :destroy
@@ -154,13 +159,21 @@ class Order < ApplicationRecord
     confirm!
   end
 
+  # Confirms the order and takes its items out of stock. Runs its side effects
+  # (stock, cart clear, email) only once, even if called again for the same order.
   def confirm!
-    update!(
-      status: "confirmed",
-      payment_completed_at: Time.current
-    )
+    first_confirmation = false
+
+    with_lock do
+      first_confirmation = stock_deducted_at.nil?
+      update!(status: "confirmed", payment_completed_at: payment_completed_at || Time.current)
+      deduct_stock! if first_confirmation
+    end
+    return false unless first_confirmation
+
     CartService.new(session_token).clear if session_token.present?
     OrderMailer.confirmation(self).deliver_later
+    true
   end
 
   def mark_as_failed!
@@ -174,7 +187,11 @@ class Order < ApplicationRecord
   def cancel!
     return false unless can_be_cancelled?
 
-    update!(status: "cancelled")
+    with_lock do
+      update!(status: "cancelled")
+      restore_stock!
+    end
+    true
   end
 
   def can_retry_payment?
@@ -182,6 +199,43 @@ class Order < ApplicationRecord
   end
 
   private
+
+  # Takes each item out of stock. Variant rows are locked (in id order, to avoid
+  # deadlocks) so two orders can't both take the last unit. An item that can't be
+  # fully covered is not refused, since the customer may already have paid: the
+  # order is flagged as oversold for an admin to resolve.
+  def deduct_stock!
+    shortfalls = []
+
+    order_items.select(&:variant_id).sort_by(&:variant_id).each do |item|
+      variant = Variant.lock.find(item.variant_id)
+      deducted = [ variant.stock_quantity, item.quantity ].min
+      variant.update!(stock_quantity: variant.stock_quantity - deducted)
+      item.update!(stock_deducted_quantity: deducted)
+      shortfalls << "#{item.product_name} (#{item.variant_details}): #{item.quantity - deducted} short" if deducted < item.quantity
+    end
+
+    update!(stock_deducted_at: Time.current, oversold: shortfalls.any?)
+    report_oversold(shortfalls) if shortfalls.any?
+  end
+
+  # Puts back exactly what deduct_stock! took
+  def restore_stock!
+    return if stock_deducted_at.nil?
+
+    order_items.select { |item| item.variant_id && item.stock_deducted_quantity.positive? }.sort_by(&:variant_id).each do |item|
+      variant = Variant.lock.find(item.variant_id)
+      variant.update!(stock_quantity: variant.stock_quantity + item.stock_deducted_quantity)
+      item.update!(stock_deducted_quantity: 0)
+    end
+    update!(stock_deducted_at: nil)
+  end
+
+  def report_oversold(shortfalls)
+    message = "Order #{order_number} oversold: #{shortfalls.join('; ')}"
+    Rails.logger.warn(message)
+    Rails.error.report(OversoldError.new(message), handled: true, context: { order_id: id })
+  end
 
   def payment_method_not_bank_transfer
     if payment_method == "bank_transfer"

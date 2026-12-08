@@ -10,6 +10,11 @@ class CheckoutsController < ApplicationController
   end
 
   def create
+    shortages = current_cart.stock_shortages
+    if shortages.any?
+      return redirect_to cart_path, alert: stock_shortage_message(shortages)
+    end
+
     @order = Order.create_from_cart(
       current_cart,
       current_user,
@@ -129,6 +134,13 @@ class CheckoutsController < ApplicationController
     if current_cart.empty?
       redirect_to cart_path, alert: "Your cart is empty. Add some products first!"
     end
+  end
+
+  def stock_shortage_message(shortages)
+    details = shortages.map do |item|
+      "#{item.product.name} (#{item.variant.size} / #{item.variant.color}): only #{item.variant.stock_quantity} left"
+    end
+    "Some items no longer have enough stock. Please update your cart: #{details.join('; ')}."
   end
 
   def clear_cart

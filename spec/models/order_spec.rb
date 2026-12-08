@@ -9,6 +9,7 @@
 #  mpesa_receipt        :string
 #  notes                :text
 #  order_number         :string
+#  oversold             :boolean          default(FALSE), not null
 #  payment_completed_at :datetime
 #  payment_initiated_at :datetime
 #  payment_method       :string
@@ -24,6 +25,7 @@
 #  shipping_name        :string
 #  shipping_postal_code :string
 #  status               :string           default("cart"), not null
+#  stock_deducted_at    :datetime
 #  subtotal             :decimal(10, 2)
 #  total                :decimal(10, 2)   default(0.0), not null
 #  user_email           :string
