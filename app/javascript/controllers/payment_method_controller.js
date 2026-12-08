@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Shows the M-Pesa phone field only while M-Pesa is the selected payment method.
+// Attached to the payment card, so it sees every payment method radio.
 export default class extends Controller {
   static targets = [ "phoneInput" ]
 
@@ -8,13 +10,12 @@ export default class extends Controller {
   }
 
   togglePhone() {
-    const selectedMethod = this.element.querySelector('input[type="radio"]:checked')?.value
-    if (selectedMethod === 'mpesa') {
-      this.phoneInputTarget.classList.remove('hidden')
-    } else {
-      // Since this controller is on the label, it only sees its own radio button.
-      // However, we want to hide it if another method is selected.
-      // Actually, if we put the controller on a parent container, it would work better.
-    }
+    const selected = this.element.querySelector('input[name="payment_method"]:checked')?.value
+    const mpesa = selected === "mpesa"
+
+    this.phoneInputTarget.classList.toggle("hidden", !mpesa)
+    // Only require a phone number when it will be used
+    const field = this.phoneInputTarget.querySelector("input")
+    if (field) field.required = mpesa
   }
 }

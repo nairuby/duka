@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe "Products", type: :request do
-  let!(:product) { Product.create!(name: "Test Product", description: "Test", price: 29.99, currency: "USD") }
+  let!(:product) { Product.create!(name: "Test Product", description: "Test", price: 29.99, currency: "KES") }
 
   describe "GET /index" do
     let!(:hoodie) { Product.create!(name: "Ruby Zip Hoodie", description: "Warm fleece hoodie", price: 4000, currency: "KES", category: "Hoodies") }

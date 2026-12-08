@@ -76,6 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_180100) do
     t.datetime "updated_at", null: false
     t.string "variant_details"
     t.uuid "variant_id"
+    t.integer "stock_deducted_quantity", default: 0, null: false
     t.index ["order_id"], name: "index_order_items_on_order_id"
     t.index ["product_id"], name: "index_order_items_on_product_id"
     t.index ["variant_id"], name: "index_order_items_on_variant_id"
@@ -110,6 +111,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_180100) do
     t.datetime "updated_at", null: false
     t.string "user_email"
     t.uuid "user_id"
+    t.datetime "stock_deducted_at"
+    t.boolean "oversold", default: false, null: false
     t.index ["email"], name: "index_orders_on_email"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["payment_status"], name: "index_orders_on_payment_status"

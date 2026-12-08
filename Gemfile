@@ -56,5 +56,3 @@ group :test do
   gem "simplecov", require: false
   gem "rantly", "~> 3.0"
 end
-
-gem "geocoder", "~> 1.8"
