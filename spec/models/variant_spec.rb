@@ -24,7 +24,7 @@
 require 'rails_helper'
 
 RSpec.describe Variant, type: :model do
-  let(:product) { Product.create!(name: "Test Product", price: 29.99, currency: "USD") }
+  let(:product) { Product.create!(name: "Test Product", price: 29.99, currency: "KES") }
 
   describe "validations" do
     it "is valid with valid attributes" do
