@@ -145,13 +145,26 @@ class Order < ApplicationRecord
     end
   end
 
+  # payment_ref is the M-Pesa receipt when known. The STK Query reconciliation
+  # path has none, so never overwrite a receipt we already have with nil.
   def mark_as_paid!(payment_ref = nil)
     update!(
       payment_status: "paid",
-      mpesa_receipt: payment_ref, # Assuming payment_ref is the receipt for mpesa
-      payment_reference: payment_ref
+      mpesa_receipt: payment_ref || mpesa_receipt,
+      payment_reference: payment_ref || payment_reference
     )
     confirm!
+  end
+
+  # Reconciliation gave up without a final answer from Safaricom. A late
+  # successful callback can still mark the order paid.
+  # checkout_request_id: only time out that STK push, not a newer retry.
+  def mark_as_timed_out!(checkout_request_id = quikk_request_id)
+    with_lock do
+      next false unless payment_status == "started" && quikk_request_id == checkout_request_id
+
+      update!(payment_status: "timed_out", payment_timeout_at: Time.current)
+    end
   end
 
   def confirm!
@@ -178,7 +191,7 @@ class Order < ApplicationRecord
   end
 
   def can_retry_payment?
-    payment_status == "failed"
+    %w[failed timed_out].include?(payment_status)
   end
 
   private

@@ -62,12 +62,12 @@ RSpec.describe Mpesa::VerifyPaymentJob, type: :job do
 
     expect {
       described_class.perform_now(order.id, 1)
-    }.to have_enqueued_job(described_class).with(order.id, 2)
+    }.to have_enqueued_job(described_class).with(order.id, 2, "ws_CO_191220191020363925")
 
     expect(order.reload.payment_status).to eq("started")
   end
 
-  it "gives up after MAX_ATTEMPTS without changing the order" do
+  it "marks the order timed_out after MAX_ATTEMPTS" do
     allow(daraja_client).to receive(:stk_query).and_return(
       "errorCode" => "500.001.1001", "errorMessage" => "The transaction is being processed"
     )
@@ -76,6 +76,29 @@ RSpec.describe Mpesa::VerifyPaymentJob, type: :job do
       described_class.perform_now(order.id, Mpesa::VerifyPaymentJob::MAX_ATTEMPTS)
     }.not_to have_enqueued_job(described_class)
 
+    order.reload
+    expect(order.payment_status).to eq("timed_out")
+    expect(order.payment_timeout_at).to be_present
+    expect(order.can_retry_payment?).to be(true)
+  end
+
+  it "stops when the customer has retried with a newer STK push" do
+    order.update!(quikk_request_id: "ws_CO_newer_retry")
+
+    expect(daraja_client).not_to receive(:stk_query)
+    expect {
+      described_class.perform_now(order.id, Mpesa::VerifyPaymentJob::MAX_ATTEMPTS, "ws_CO_191220191020363925")
+    }.not_to have_enqueued_job(described_class)
+
     expect(order.reload.payment_status).to eq("started")
+  end
+
+  it "keeps a receipt the callback already saved" do
+    order.update!(mpesa_receipt: "NLJ7RT61SV", payment_reference: "NLJ7RT61SV")
+    allow(daraja_client).to receive(:stk_query).and_return("ResultCode" => 0, "ResultDesc" => "OK")
+
+    described_class.perform_now(order.id)
+
+    expect(order.reload.mpesa_receipt).to eq("NLJ7RT61SV")
   end
 end
