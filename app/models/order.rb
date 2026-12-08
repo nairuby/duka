@@ -101,7 +101,7 @@ class Order < ApplicationRecord
         shipping_address: checkout_params[:shipping_address],
         shipping_city: checkout_params[:shipping_city],
         shipping_postal_code: checkout_params[:shipping_postal_code],
-        shipping_country: checkout_params[:shipping_country] || (Current.country_code == "KE" ? "Kenya" : "Kenya"), # Defaulting to Kenya as requested
+        shipping_country: checkout_params[:shipping_country].presence || "Kenya",
         notes: checkout_params[:notes],
         currency: target_currency,
         session_token: cart.session_id,

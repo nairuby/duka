@@ -24,8 +24,20 @@ RSpec.describe "Products", type: :request do
   end
 
   describe "GET /show" do
-    it "returns http success" do
+    it "is served at the slug URL" do
+      get "/products/#{product.slug}"
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(%(rel="canonical" href="http://www.example.com/products/#{product.slug}"))
+    end
+
+    it "permanently redirects old /products/<uuid> links to the slug URL" do
       get "/products/#{product.id}"
+      expect(response).to have_http_status(:moved_permanently)
+      expect(response).to redirect_to("/products/#{product.slug}")
+    end
+
+    it "returns http success" do
+      get "/products/#{product.slug}"
       expect(response).to have_http_status(:success)
     end
 
@@ -35,7 +47,7 @@ RSpec.describe "Products", type: :request do
         image_url: "https://example.com/variant-red.png"
       )
 
-      get "/products/#{product.id}"
+      get "/products/#{product.slug}"
 
       expect(response.body).to include("https://example.com/variant-red.png")
     end
@@ -43,7 +55,7 @@ RSpec.describe "Products", type: :request do
     it "explains why adding to cart requires a variant selection" do
       Variant.create!(product: product, size: "M", color: "Red", stock_quantity: 5, sku: "CART-001")
 
-      get "/products/#{product.id}"
+      get "/products/#{product.slug}"
 
       page = Nokogiri::HTML(response.body)
       button = page.at_css('[data-product-detail-target="addToCartBtn"]')
@@ -55,7 +67,7 @@ RSpec.describe "Products", type: :request do
     end
 
     it "allows adding a product without variants without selection guidance" do
-      get "/products/#{product.id}"
+      get "/products/#{product.slug}"
 
       page = Nokogiri::HTML(response.body)
       button = page.at_css('input[type="submit"][value="Add to Cart"]')
@@ -66,7 +78,7 @@ RSpec.describe "Products", type: :request do
     it "includes Open Graph tags pointing at the product image" do
       product.update!(image_url: "https://example.com/tee.jpg")
 
-      get "/products/#{product.id}"
+      get "/products/#{product.slug}"
 
       expect(response.body).to include(%(property="og:title" content="Test Product"))
       expect(response.body).to include(%(property="og:image" content="https://example.com/tee.jpg"))
@@ -76,7 +88,7 @@ RSpec.describe "Products", type: :request do
     it "falls back to the site logo for Open Graph image when the product has none" do
       product.update!(image_url: nil)
 
-      get "/products/#{product.id}"
+      get "/products/#{product.slug}"
 
       expect(response.body).to match(%r{property="og:image" content="https?://[^"]*arc_logo_coloured})
     end
