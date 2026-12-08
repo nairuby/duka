@@ -63,6 +63,20 @@ RSpec.describe "Checkouts", type: :request do
       expect(response).to redirect_to(payment_checkout_path)
     end
 
+    it "blocks checkout when a cart item has more than is left in stock" do
+      variant = Variant.create!(product: product, size: "L", color: "Black", stock_quantity: 3, sku: "SHIRT-L-BLK")
+      post add_item_cart_path, params: { product_id: product.id, variant_id: variant.id, quantity: 3 }
+      variant.update!(stock_quantity: 1) # someone else bought two in the meantime
+
+      expect {
+        post checkout_path, params: { order: { email: "buyer@example.com", phone: "0712345678", shipping_name: "John Doe",
+                                               shipping_address: "456 Avenue", shipping_city: "Nairobi", shipping_country: "Kenya" } }
+      }.not_to change(Order, :count)
+
+      expect(response).to redirect_to(cart_path)
+      expect(flash[:alert]).to include("Test Shirt (L / Black): only 1 left")
+    end
+
     it "renders :new with 422 if params are invalid" do
       invalid_params = {
         order: {
@@ -114,6 +128,14 @@ RSpec.describe "Checkouts", type: :request do
       order.reload
       expect(order.status).to eq("confirmed")
       expect(order.payment_method).to eq("cash_on_delivery")
+    end
+
+    it "redirects back with an alert for card payments, which aren't available yet" do
+      post "/checkout/process_payment", params: { payment_method: "card" }
+
+      expect(response).to redirect_to(payment_checkout_path)
+      follow_redirect!
+      expect(flash[:alert]).to include("Please select a valid payment method")
     end
 
     it "requires phone number for M-Pesa payments" do

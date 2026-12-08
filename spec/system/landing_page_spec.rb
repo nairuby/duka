@@ -88,8 +88,8 @@ RSpec.describe "Landing Page", type: :system do
   describe "Products Section" do
     before do
       # Create test products for system tests
-      Product.create!(name: "Premium Cotton T-Shirt", description: "Test", price: 29.99, currency: "USD", category: "Shirts")
-      Product.create!(name: "Ruby Coffee Mug", description: "Test", price: 18.99, currency: "USD", category: "Mugs")
+      Product.create!(name: "Premium Cotton T-Shirt", description: "Test", price: 29.99, currency: "KES", category: "Shirts")
+      Product.create!(name: "Ruby Coffee Mug", description: "Test", price: 18.99, currency: "KES", category: "Mugs")
     end
 
     it "displays products heading" do

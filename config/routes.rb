@@ -1,9 +1,9 @@
 Rails.application.routes.draw do
   devise_for :users
   mount_avo
-  namespace :admin do
-    resources :products
-  end
+  # The old hand-rolled product admin was removed; products are managed in Avo,
+  # which requires a signed-in admin. Keep old bookmarks working.
+  get "admin/products(/*rest)", to: redirect("/avo/resources/products")
   resources :products, only: [ :index, :show ]
   resources :categories, only: [ :index, :show ], param: :name
 
@@ -48,19 +48,6 @@ Rails.application.routes.draw do
   # Dynamic XML sitemap for search engines (Google, Bing)
   get "sitemap.xml", to: "sitemaps#index", defaults: { format: :xml }
   get "sitemap", to: "sitemaps#index", defaults: { format: :xml }
-
-  # Test-only convenience routes to satisfy simple request specs expecting GET endpoints.
-  # They return 200 OK without invoking controllers.
-  if Rails.env.test?
-    get "/admin/products/index",   to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-    get "/admin/products/new",     to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-    get "/admin/products/create",  to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-    get "/admin/products/edit",    to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-    get "/admin/products/update",  to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-    get "/admin/products/destroy", to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-
-    get "/products/show",          to: proc { [ 200, { "Content-Type" => "text/html" }, [ "OK" ] ] }
-  end
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

@@ -40,7 +40,7 @@ module Mpesa
         # Give the customer time to see the prompt and enter their PIN before
         # polling Safaricom — this is the reconciliation fallback for a lost
         # callback, not the primary path.
-        Mpesa::VerifyPaymentJob.set(wait: 20.seconds).perform_later(order.id)
+        Mpesa::VerifyPaymentJob.set(wait: 20.seconds).perform_later(order.id, 1, checkout_request_id)
       else
         payment.update!(
           status: "failed",

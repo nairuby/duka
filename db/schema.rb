@@ -65,31 +65,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
     t.datetime "updated_at", null: false
   end
 
-  create_table "friendly_id_slugs", force: :cascade do |t|
-    t.datetime "created_at"
-    t.string "scope"
-    t.string "slug", null: false
-    t.integer "sluggable_id", null: false
-    t.string "sluggable_type", limit: 50
-    t.index ["slug", "sluggable_type", "scope"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type_and_scope", unique: true
-    t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type"
-    t.index ["sluggable_type", "sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_type_and_sluggable_id"
-  end
-
-  create_table "line_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.uuid "order_id", null: false
-    t.decimal "price", precision: 10, scale: 2, null: false
-    t.uuid "product_id", null: false
-    t.integer "quantity", default: 1, null: false
-    t.datetime "updated_at", null: false
-    t.uuid "variant_id"
-    t.index ["order_id", "product_id"], name: "index_line_items_on_order_id_and_product_id"
-    t.index ["order_id"], name: "index_line_items_on_order_id"
-    t.index ["product_id"], name: "index_line_items_on_product_id"
-    t.index ["variant_id"], name: "index_line_items_on_variant_id"
-  end
-
   create_table "order_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "order_id", null: false
@@ -101,6 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
     t.datetime "updated_at", null: false
     t.string "variant_details"
     t.uuid "variant_id"
+    t.integer "stock_deducted_quantity", default: 0, null: false
     t.index ["order_id"], name: "index_order_items_on_order_id"
     t.index ["product_id"], name: "index_order_items_on_product_id"
     t.index ["variant_id"], name: "index_order_items_on_variant_id"
@@ -135,6 +111,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
     t.datetime "updated_at", null: false
     t.string "user_email"
     t.uuid "user_id"
+    t.datetime "stock_deducted_at"
+    t.boolean "oversold", default: false, null: false
     t.index ["email"], name: "index_orders_on_email"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["payment_status"], name: "index_orders_on_payment_status"
@@ -184,7 +162,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
     t.string "name"
     t.decimal "price", precision: 10, scale: 2
     t.datetime "updated_at", null: false
+    t.string "slug"
     t.index ["category"], name: "index_products_on_category"
+    t.index ["slug"], name: "index_products_on_slug", unique: true
   end
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -226,9 +206,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "cart_items", "products"
-  add_foreign_key "line_items", "orders"
-  add_foreign_key "line_items", "products"
-  add_foreign_key "line_items", "variants"
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
   add_foreign_key "order_items", "variants"
