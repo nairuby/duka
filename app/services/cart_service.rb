@@ -1,4 +1,8 @@
 class CartService
+  # Raised when a cart quantity is more than the variant has in stock. Its
+  # message is safe to show to the customer.
+  class OutOfStockError < StandardError; end
+
   attr_reader :session_id
 
   def initialize(session_id)
@@ -22,7 +26,7 @@ class CartService
     if variant_id.present?
       variant = Variant.find(variant_id)
       if new_quantity > variant.stock_quantity
-        raise "Only #{variant.stock_quantity} items available in stock"
+        raise OutOfStockError, "Only #{variant.stock_quantity} items available in stock"
       end
     end
 
@@ -39,7 +43,7 @@ class CartService
       if item.variant_id.present?
         variant = Variant.find(item.variant_id)
         if quantity > variant.stock_quantity
-          raise "Only #{variant.stock_quantity} items available in stock"
+          raise OutOfStockError, "Only #{variant.stock_quantity} items available in stock"
         end
       end
 
