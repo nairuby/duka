@@ -26,6 +26,27 @@ RSpec.describe Mpesa::ChargeJob, type: :job do
     allow(Daraja::Client).to receive(:new).and_return(daraja_client)
   end
 
+  describe "the amount" do
+    before { allow(daraja_client).to receive(:stk_push).and_return({ "ResponseCode" => "1", "ResponseDescription" => "x" }) }
+
+    it "charges the order's KES amount, not its display-currency total" do
+      order.update!(currency: "USD", subtotal: 23.26, total: 23.26, amount_due_kes: 3000)
+
+      described_class.perform_now(order.id, "254712345678")
+
+      expect(daraja_client).to have_received(:stk_push).with(hash_including(amount: 3000))
+      expect(order.payment_transactions.last.amount).to eq(3000)
+    end
+
+    it "converts older orders without a stored KES amount" do
+      order.update!(currency: "USD", subtotal: 10, total: 10, amount_due_kes: nil)
+
+      described_class.perform_now(order.id, "254712345678")
+
+      expect(daraja_client).to have_received(:stk_push).with(hash_including(amount: 1290))
+    end
+  end
+
   context "when the STK push is accepted" do
     let(:success_response) do
       {
@@ -42,7 +63,7 @@ RSpec.describe Mpesa::ChargeJob, type: :job do
     it "marks the order as started, stores the CheckoutRequestID, and schedules reconciliation" do
       expect {
         described_class.perform_now(order.id, "0712345678")
-      }.to have_enqueued_job(Mpesa::VerifyPaymentJob).with(order.id)
+      }.to have_enqueued_job(Mpesa::VerifyPaymentJob).with(order.id, 1, "ws_CO_191220191020363925")
 
       order.reload
       expect(order.payment_method).to eq("mpesa")

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -65,29 +65,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
     t.datetime "updated_at", null: false
   end
 
-  create_table "friendly_id_slugs", force: :cascade do |t|
-    t.datetime "created_at"
-    t.string "scope"
-    t.string "slug", null: false
-    t.integer "sluggable_id", null: false
-    t.string "sluggable_type", limit: 50
-    t.index ["slug", "sluggable_type", "scope"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type_and_scope", unique: true
-    t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type"
-    t.index ["sluggable_type", "sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_type_and_sluggable_id"
-  end
-
-  create_table "line_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "coupons", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code", null: false
+    t.string "discount_type", null: false
+    t.decimal "value", precision: 10, scale: 2, null: false
+    t.decimal "min_order_amount", precision: 10, scale: 2
+    t.decimal "max_discount_amount", precision: 10, scale: 2
+    t.datetime "starts_at"
+    t.datetime "expires_at"
+    t.integer "usage_limit"
+    t.integer "usage_count", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.string "applies_to_category"
     t.datetime "created_at", null: false
-    t.uuid "order_id", null: false
-    t.decimal "price", precision: 10, scale: 2, null: false
-    t.uuid "product_id", null: false
-    t.integer "quantity", default: 1, null: false
     t.datetime "updated_at", null: false
-    t.uuid "variant_id"
-    t.index ["order_id", "product_id"], name: "index_line_items_on_order_id_and_product_id"
-    t.index ["order_id"], name: "index_line_items_on_order_id"
-    t.index ["product_id"], name: "index_line_items_on_product_id"
-    t.index ["variant_id"], name: "index_line_items_on_variant_id"
+    t.index ["code"], name: "index_coupons_on_code", unique: true
   end
 
   create_table "order_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -101,6 +93,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
     t.datetime "updated_at", null: false
     t.string "variant_details"
     t.uuid "variant_id"
+    t.integer "stock_deducted_quantity", default: 0, null: false
     t.index ["order_id"], name: "index_order_items_on_order_id"
     t.index ["product_id"], name: "index_order_items_on_product_id"
     t.index ["variant_id"], name: "index_order_items_on_variant_id"
@@ -135,6 +128,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
     t.datetime "updated_at", null: false
     t.string "user_email"
     t.uuid "user_id"
+    t.datetime "stock_deducted_at"
+    t.boolean "oversold", default: false, null: false
+    t.decimal "discount_total", precision: 10, scale: 2, default: "0.0", null: false
+    t.string "coupon_code"
+    t.datetime "coupon_redeemed_at"
+    t.integer "amount_due_kes"
+    t.uuid "coupon_id"
+    t.index ["coupon_id"], name: "index_orders_on_coupon_id"
     t.index ["email"], name: "index_orders_on_email"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["payment_status"], name: "index_orders_on_payment_status"
@@ -163,6 +164,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
     t.index ["transaction_type"], name: "index_payment_transactions_on_transaction_type"
   end
 
+  create_table "product_images", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "product_id", null: false
+    t.uuid "variant_id"
+    t.integer "position", default: 0, null: false
+    t.string "alt_text"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id", "position"], name: "index_product_images_on_product_id_and_position"
+    t.index ["product_id"], name: "index_product_images_on_product_id"
+    t.index ["variant_id"], name: "index_product_images_on_variant_id"
+  end
+
   create_table "products", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "category"
     t.datetime "created_at", null: false
@@ -172,7 +185,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
     t.string "name"
     t.decimal "price", precision: 10, scale: 2
     t.datetime "updated_at", null: false
+    t.string "slug"
     t.index ["category"], name: "index_products_on_category"
+    t.index ["slug"], name: "index_products_on_slug", unique: true
   end
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -214,13 +229,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_080520) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "cart_items", "products"
-  add_foreign_key "line_items", "orders"
-  add_foreign_key "line_items", "products"
-  add_foreign_key "line_items", "variants"
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
   add_foreign_key "order_items", "variants"
+  add_foreign_key "orders", "coupons", on_delete: :nullify
   add_foreign_key "orders", "users"
   add_foreign_key "payment_transactions", "orders"
+  add_foreign_key "product_images", "products", on_delete: :cascade
+  add_foreign_key "product_images", "variants", on_delete: :nullify
   add_foreign_key "variants", "products"
 end

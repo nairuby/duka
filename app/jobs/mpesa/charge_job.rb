@@ -9,13 +9,13 @@ module Mpesa
       payment = order.payment_transactions.create!(
         transaction_type: "stk_push",
         status: "started",
-        amount: order.total,
+        amount: order.amount_due_in_kes,
         phone_number: phone
       )
 
       daraja = Daraja::Client.new
       response = daraja.stk_push(
-        amount: order.total,
+        amount: order.amount_due_in_kes,
         phone_number: phone,
         reference: order.order_number,
         description: "Payment for Order #{order.order_number}"
@@ -40,7 +40,7 @@ module Mpesa
         # Give the customer time to see the prompt and enter their PIN before
         # polling Safaricom — this is the reconciliation fallback for a lost
         # callback, not the primary path.
-        Mpesa::VerifyPaymentJob.set(wait: 20.seconds).perform_later(order.id)
+        Mpesa::VerifyPaymentJob.set(wait: 20.seconds).perform_later(order.id, 1, checkout_request_id)
       else
         payment.update!(
           status: "failed",

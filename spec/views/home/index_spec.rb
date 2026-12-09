@@ -10,21 +10,23 @@ RSpec.describe "home/index", type: :view do
              name: "Test Product 1",
              description: "Test description",
              price: 29.99,
-             currency: "USD",
+             currency: "KES",
              image_url: "https://via.placeholder.com/400x400",
              id: "test-id-1",
              category: "Shirts",
-             persisted?: true
+             persisted?: true,
+             primary_image: nil
       ),
       double("Product",
              name: "Test Product 2",
              description: "Test description",
              price: 19.99,
-             currency: "USD",
+             currency: "KES",
              image_url: "https://via.placeholder.com/400x400",
              id: "test-id-2",
              category: "Mugs",
-             persisted?: true
+             persisted?: true,
+             primary_image: nil
       )
     ]
     assign(:products, @products)

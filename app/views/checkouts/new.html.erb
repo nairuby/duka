@@ -104,8 +104,8 @@
             <% current_cart.items.each do |item| %>
               <div class="flex items-start space-x-3 pb-4 border-b">
                 <div class="w-16 h-16 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
-                  <% if item.product.image_url.present? %>
-                    <%= image_tag item.product.image_url, alt: item.product.name, class: "w-full h-full object-cover" %>
+                  <% if product_image?(item.product) %>
+                    <%= product_image_tag item.product, size: :thumb, class: "w-full h-full object-cover" %>
                   <% else %>
                     <div class="w-full h-full flex items-center justify-center">
                       <i class="fas fa-image text-xl text-gray-300"></i>
@@ -122,21 +122,8 @@
             <% end %>
           </div>
           
-          <!-- Totals -->
-          <div class="space-y-3 border-t pt-4">
-            <div class="flex justify-between text-gray-600">
-              <span>Subtotal</span>
-              <span class="font-medium"><%= format_price(current_cart.total) %></span>
-            </div>
-            <div class="flex justify-between text-gray-600">
-              <span>Shipping</span>
-              <span class="font-medium">Calculated at next step</span>
-            </div>
-            <div class="border-t pt-3 flex justify-between text-lg font-bold text-gray-800">
-              <span>Total</span>
-              <span><%= format_price(current_cart.total) %>+</span>
-            </div>
-          </div>
+          <!-- Discount code and totals -->
+          <%= render "checkouts/summary_totals", alert: @coupon_alert %>
           
           <!-- Security Badge -->
           <div class="mt-6 p-4 bg-green-50 rounded-lg">

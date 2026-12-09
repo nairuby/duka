@@ -23,7 +23,8 @@ Rails.application.configure do
   config.public_file_server.headers = { "cache-control" => "public, max-age=3600" }
 
   # Avoid requiring encrypted credentials during test boot.
-  config.secret_key_base = "test-secret-key-base"
+  # At least 32 bytes: Avo derives its encryption key from the first 32.
+  config.secret_key_base = "test-secret-key-base-for-duka-specs-only"
   # config.credentials.content_path = Rails.root.join("config/credentials/development.yml.enc")
   # config.credentials.key_path = Rails.root.join("config/credentials/development.key")
   config.active_record.encryption.primary_key = "test-primary-key-32-chars-minimum!!"

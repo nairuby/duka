@@ -16,7 +16,7 @@ A modern Ruby on Rails e-commerce platform offering official merchandise for the
 - 📱 Fully responsive mobile-first design
 - 🔐 Secure checkout with guest and authenticated options
 - 📧 Order confirmation and tracking
-- 💱 Multi-currency support (KES, USD, EUR, GBP)
+- 💱 Prices in KES, with customers able to view and pay totals in KES or USD (fixed rate)
 
 ### Admin Features
 - 🎛️ Beautiful admin panel powered by Avo

@@ -1,12 +1,18 @@
 class CartService
-  attr_reader :session_id
+  # Raised when a cart quantity is more than the variant has in stock. Its
+  # message is safe to show to the customer.
+  class OutOfStockError < StandardError; end
 
-  def initialize(session_id)
+  attr_reader :session_id, :coupon_code
+
+  # coupon_code: the code the customer applied (kept in the session)
+  def initialize(session_id, coupon_code: nil)
     @session_id = session_id
+    @coupon_code = coupon_code.presence
   end
 
   def items
-    @items ||= CartItem.where(session_id: session_id).includes(:product, :variant).order(created_at: :desc)
+    @items ||= CartItem.where(session_id: session_id).includes(:variant, product: { product_images: { file_attachment: :blob } }).order(created_at: :desc)
   end
 
   def add_item(product_id, variant_id: nil, quantity: 1)
@@ -22,7 +28,7 @@ class CartService
     if variant_id.present?
       variant = Variant.find(variant_id)
       if new_quantity > variant.stock_quantity
-        raise "Only #{variant.stock_quantity} items available in stock"
+        raise OutOfStockError, "Only #{variant.stock_quantity} items available in stock"
       end
     end
 
@@ -39,7 +45,7 @@ class CartService
       if item.variant_id.present?
         variant = Variant.find(item.variant_id)
         if quantity > variant.stock_quantity
-          raise "Only #{variant.stock_quantity} items available in stock"
+          raise OutOfStockError, "Only #{variant.stock_quantity} items available in stock"
         end
       end
 
@@ -67,12 +73,37 @@ class CartService
     items.sum(&:subtotal)
   end
 
+  # The applied coupon, when it exists and this cart can use it
+  def coupon
+    return @coupon if defined?(@coupon)
+
+    found = Coupon.for_code(coupon_code)
+    @coupon = found&.applicable?(items) ? found : nil
+  end
+
+  # Why the applied code doesn't work for this cart (nil when it does, or none applied)
+  def coupon_error
+    return if coupon_code.blank? || coupon
+
+    Coupon.for_code(coupon_code)&.rejection_reason(items) || "That code isn't valid."
+  end
+
+  # Discount in KES (0 without a usable coupon)
+  def discount
+    coupon ? coupon.discount_for(items) : 0
+  end
+
   def total
-    subtotal # Can add tax, shipping, etc. later
+    [ subtotal - discount, 0 ].max
   end
 
   def empty?
     items.empty?
+  end
+
+  # Cart items whose quantity is more than their variant has in stock right now
+  def stock_shortages
+    items.select { |item| item.variant && item.quantity > item.variant.reload.stock_quantity }
   end
 
   def currency
@@ -81,13 +112,13 @@ class CartService
   end
 
   def suggested_products(limit: 4)
-    return Product.order("RANDOM()").limit(limit) if empty?
+    return Product.with_images.order("RANDOM()").limit(limit) if empty?
 
     # Get products from same categories as cart items
     categories = items.map { |item| item.product.category }.compact.uniq
     product_ids = items.pluck(:product_id)
 
-    Product.where(category: categories)
+    Product.with_images.where(category: categories)
            .where.not(id: product_ids)
            .order("RANDOM()")
            .limit(limit)

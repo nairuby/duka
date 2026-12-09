@@ -41,6 +41,8 @@ class OrderMailer < ApplicationMailer
         }
       },
       subtotal: order.subtotal.to_s,
+      discount: order.discount_total.to_d.positive? ? order.discount_total.to_s : "",
+      coupon_code: order.coupon_code.to_s,
       shipping: order.shipping_cost.to_s,
       total: order.total.to_s,
       address_line_1: order.shipping_address,

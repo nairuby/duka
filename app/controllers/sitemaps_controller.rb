@@ -5,7 +5,7 @@ class SitemapsController < ApplicationController
 
   def index
     @categories = Product::CATEGORIES
-    @products = Product.all.order(updated_at: :desc)
+    @products = Product.with_images.order(updated_at: :desc)
 
     respond_to do |format|
       format.xml do

@@ -3,12 +3,17 @@
 # Table name: orders
 #
 #  id                   :uuid             not null, primary key
+#  amount_due_kes       :integer
 #  billing_address      :jsonb
+#  coupon_code          :string
+#  coupon_redeemed_at   :datetime
 #  currency             :string           default("KES")
+#  discount_total       :decimal(10, 2)   default(0.0), not null
 #  email                :string
 #  mpesa_receipt        :string
 #  notes                :text
 #  order_number         :string
+#  oversold             :boolean          default(FALSE), not null
 #  payment_completed_at :datetime
 #  payment_initiated_at :datetime
 #  payment_method       :string
@@ -24,16 +29,19 @@
 #  shipping_name        :string
 #  shipping_postal_code :string
 #  status               :string           default("cart"), not null
+#  stock_deducted_at    :datetime
 #  subtotal             :decimal(10, 2)
 #  total                :decimal(10, 2)   default(0.0), not null
 #  user_email           :string
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
+#  coupon_id            :uuid
 #  quikk_request_id     :string
 #  user_id              :uuid
 #
 # Indexes
 #
+#  index_orders_on_coupon_id       (coupon_id)
 #  index_orders_on_email           (email)
 #  index_orders_on_order_number    (order_number) UNIQUE
 #  index_orders_on_payment_status  (payment_status)
@@ -43,10 +51,15 @@
 #
 # Foreign Keys
 #
+#  fk_rails_...  (coupon_id => coupons.id) ON DELETE => nullify
 #  fk_rails_...  (user_id => users.id)
 #
 class Order < ApplicationRecord
+  # Raised (and reported, not thrown) when an order needs more stock than is left
+  class OversoldError < StandardError; end
+
   belongs_to :user, optional: true
+  belongs_to :coupon, optional: true
   has_many :order_items, dependent: :destroy
   has_many :payment_transactions, dependent: :destroy
 
@@ -89,7 +102,7 @@ class Order < ApplicationRecord
         shipping_address: checkout_params[:shipping_address],
         shipping_city: checkout_params[:shipping_city],
         shipping_postal_code: checkout_params[:shipping_postal_code],
-        shipping_country: checkout_params[:shipping_country] || (Current.country_code == "KE" ? "Kenya" : "Kenya"), # Defaulting to Kenya as requested
+        shipping_country: checkout_params[:shipping_country].presence || "Kenya",
         notes: checkout_params[:notes],
         currency: target_currency,
         session_token: cart.session_id,
@@ -114,8 +127,14 @@ class Order < ApplicationRecord
         )
       end
 
-      # Convert total to target currency
-      order.subtotal = CurrencyConverter.convert(cart.total, "KES", target_currency)
+      # Convert totals to target currency
+      order.subtotal = CurrencyConverter.convert(cart.subtotal, "KES", target_currency)
+      discount_kes = cart.discount
+      if cart.coupon
+        order.coupon = cart.coupon
+        order.coupon_code = cart.coupon.code
+        order.discount_total = CurrencyConverter.convert(discount_kes, "KES", target_currency)
+      end
 
       # Shipping calculation (if strict 0.0, conversion is trivial, but good practice to handle)
       shipping_cost_value = calculate_shipping(order)
@@ -123,6 +142,10 @@ class Order < ApplicationRecord
       # For now, assuming calculate_shipping returns 0.0 or a value in base currency (if we change it later).
       # Since it's 0.0, we just assign it.
       order.shipping_cost = shipping_cost_value
+
+      # What M-Pesa charges: computed in KES (not converted back from a display
+      # currency) and rounded to whole shillings, as Daraja only takes integers
+      order.amount_due_kes = [ (cart.subtotal - discount_kes + shipping_cost_value).round, 0 ].max
 
       order.save!
 
@@ -145,26 +168,56 @@ class Order < ApplicationRecord
     end
   end
 
+  # payment_ref is the M-Pesa receipt when known. The STK Query reconciliation
+  # path has none, so never overwrite a receipt we already have with nil.
   def mark_as_paid!(payment_ref = nil)
     update!(
       payment_status: "paid",
-      mpesa_receipt: payment_ref, # Assuming payment_ref is the receipt for mpesa
-      payment_reference: payment_ref
+      mpesa_receipt: payment_ref || mpesa_receipt,
+      payment_reference: payment_ref || payment_reference
     )
     confirm!
   end
 
+  # Reconciliation gave up without a final answer from Safaricom. A late
+  # successful callback can still mark the order paid.
+  # checkout_request_id: only time out that STK push, not a newer retry.
+  def mark_as_timed_out!(checkout_request_id = quikk_request_id)
+    with_lock do
+      next false unless payment_status == "started" && quikk_request_id == checkout_request_id
+
+      update!(payment_status: "timed_out", payment_timeout_at: Time.current)
+    end
+  end
+
+  # Confirms the order and takes its items out of stock. Runs its side effects
+  # (stock, cart clear, email) only once, even if called again for the same order.
   def confirm!
-    update!(
-      status: "confirmed",
-      payment_completed_at: Time.current
-    )
+    first_confirmation = false
+
+    with_lock do
+      first_confirmation = stock_deducted_at.nil?
+      update!(status: "confirmed", payment_completed_at: payment_completed_at || Time.current)
+      if first_confirmation
+        deduct_stock!
+        redeem_coupon!
+      end
+    end
+    return false unless first_confirmation
+
     CartService.new(session_token).clear if session_token.present?
     OrderMailer.confirmation(self).deliver_later
+    true
   end
 
   def mark_as_failed!
     update!(payment_status: "failed")
+  end
+
+  # Whole shillings to ask M-Pesa for. Orders from before amount_due_kes
+  # existed are converted from their own currency (they may be in USD).
+  def amount_due_in_kes
+    amount_due_kes || CurrencyConverter.convert(total, currency.presence || "KES", "KES").round
   end
 
   def can_be_cancelled?
@@ -174,14 +227,70 @@ class Order < ApplicationRecord
   def cancel!
     return false unless can_be_cancelled?
 
-    update!(status: "cancelled")
+    with_lock do
+      update!(status: "cancelled")
+      restore_stock!
+      release_coupon!
+    end
+    true
   end
 
   def can_retry_payment?
-    payment_status == "failed"
+    %w[failed timed_out].include?(payment_status)
   end
 
   private
+
+  # Takes each item out of stock. Variant rows are locked (in id order, to avoid
+  # deadlocks) so two orders can't both take the last unit. An item that can't be
+  # fully covered is not refused, since the customer may already have paid: the
+  # order is flagged as oversold for an admin to resolve.
+  def deduct_stock!
+    shortfalls = []
+
+    items = order_items.select(&:variant_id)
+    variants = lock_variants(items)
+    items.sort_by(&:variant_id).each do |item|
+      variant = variants[item.variant_id]
+      next unless variant
+
+      deducted = [ variant.stock_quantity, item.quantity ].min
+      variant.update!(stock_quantity: variant.stock_quantity - deducted)
+      item.update!(stock_deducted_quantity: deducted)
+      shortfalls << "#{item.product_name} (#{item.variant_details}): #{item.quantity - deducted} short" if deducted < item.quantity
+    end
+
+    update!(stock_deducted_at: Time.current, oversold: shortfalls.any?)
+    report_oversold(shortfalls) if shortfalls.any?
+  end
+
+  # Puts back exactly what deduct_stock! took
+  def restore_stock!
+    return if stock_deducted_at.nil?
+
+    items = order_items.select { |item| item.variant_id && item.stock_deducted_quantity.positive? }
+    variants = lock_variants(items)
+    items.sort_by(&:variant_id).each do |item|
+      variant = variants[item.variant_id]
+      next unless variant
+
+      variant.update!(stock_quantity: variant.stock_quantity + item.stock_deducted_quantity)
+      item.update!(stock_deducted_quantity: 0)
+    end
+    update!(stock_deducted_at: nil)
+  end
+
+  # Locks the items' variant rows in one query, in id order (so two orders
+  # locking the same variants can't deadlock), keyed by id
+  def lock_variants(items)
+    Variant.where(id: items.map(&:variant_id).uniq).order(:id).lock.index_by(&:id)
+  end
+
+  def report_oversold(shortfalls)
+    message = "Order #{order_number} oversold: #{shortfalls.join('; ')}"
+    Rails.logger.warn(message)
+    Rails.error.report(OversoldError.new(message), handled: true, context: { order_id: id })
+  end
 
   def payment_method_not_bank_transfer
     if payment_method == "bank_transfer"
@@ -194,6 +303,25 @@ class Order < ApplicationRecord
   end
 
   def calculate_total
-    self.total = (subtotal || 0) + (shipping_cost || 0)
+    self.total = [ (subtotal || 0) - (discount_total || 0) + (shipping_cost || 0), 0 ].max
+  end
+
+  # A cancelled order gives its coupon use back, if it counted as one
+  def release_coupon!
+    return if coupon.nil? || coupon_redeemed_at.nil?
+
+    coupon.release!
+    update!(coupon_redeemed_at: nil)
+  end
+
+  # Counts the coupon once, when the order is first confirmed (paid or cash on
+  # delivery). Abandoned and failed orders never count.
+  def redeem_coupon!
+    return if coupon.nil?
+    return update!(coupon_redeemed_at: Time.current) if coupon.redeem!
+
+    message = "Coupon #{coupon_code} used past its limit by order #{order_number}"
+    Rails.logger.warn(message)
+    Rails.error.report(Coupon::LimitExceeded.new(message), handled: true, context: { order_id: id, coupon_id: coupon_id })
   end
 end
