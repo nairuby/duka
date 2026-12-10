@@ -28,7 +28,8 @@ class ProductImage < ApplicationRecord
   CONTENT_TYPES = %w[image/jpeg image/png image/webp].freeze
   MAX_FILE_SIZE = 5.megabytes
   MAX_PER_PRODUCT = 10
-  # Square sizes, in pixels, used for width/height attributes
+  # Bounding-box sizes, in pixels, used for width/height attributes.
+  # :thumb is cropped square; :card and :large keep the whole image.
   SIZES = { thumb: 150, card: 600, large: 1600 }.freeze
 
   belongs_to :product, touch: true
@@ -36,7 +37,7 @@ class ProductImage < ApplicationRecord
 
   has_one_attached :file do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 150, 150 ], format: :webp
-    attachable.variant :card, resize_to_fill: [ 600, 600 ], format: :webp
+    attachable.variant :card, resize_to_limit: [ 600, 600 ], format: :webp
     attachable.variant :large, resize_to_limit: [ 1600, 1600 ], format: :webp
   end
 

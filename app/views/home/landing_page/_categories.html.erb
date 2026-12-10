@@ -30,18 +30,9 @@
 
         <!-- Products Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <% products.each_with_index do |product, prod_index| %>
+          <% products.each do |product| %>
             <%= link_to product_path(product), class: "group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border-2 border-transparent hover:border-gray-200" do %>
               <div class="relative overflow-hidden">
-                <!-- Badge for first product -->
-                <% if prod_index == 0 %>
-                  <div class="absolute top-4 left-4 z-10">
-                    <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">
-                      <i class="fas fa-fire mr-1"></i>Popular
-                    </span>
-                  </div>
-                <% end %>
-                
                 <!-- Quick Add Button -->
 <!--                <div class="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">-->
 <!--                  <button class="w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-200 shadow-lg">-->
@@ -50,9 +41,9 @@
 <!--                </div>-->
                 
                 <!-- Product Image -->
-                <div class="w-full h-48 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
+                <div class="w-full aspect-[4/5] p-3 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
                   <% if product_image?(product) %>
-                    <%= product_image_tag product, size: :card, class: "w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" %>
+                    <%= product_image_tag product, size: :card, class: "w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" %>
                   <% else %>
                     <div class="text-center">
                       <i class="fas fa-image text-4xl text-gray-400 mb-2"></i>
