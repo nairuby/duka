@@ -38,10 +38,6 @@ RSpec.describe "home/index", type: :view do
     ]
     assign(:categories_with_products, @categories_with_products)
 
-    # Mock featured product for hero section
-    @featured_product = @products[0]
-    assign(:featured_product, @featured_product)
-
     # Mock current_cart helper with actual CartService
     def view.current_cart
       @current_cart ||= CartService.new("test-session-id")
