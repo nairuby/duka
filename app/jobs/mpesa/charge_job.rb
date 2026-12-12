@@ -30,14 +30,11 @@ module Mpesa
           external_reference: checkout_request_id,
           raw_response: response
         )
-        # NOTE: quikk_request_id is the generic provider-request correlator used
-        # by both Quikk and Daraja (renaming it is a bigger migration than this
-        # cutover warrants) — it now holds Daraja's CheckoutRequestID.
         order.update!(
           payment_method: "mpesa",
           payment_status: "started",
           payment_initiated_at: Time.current,
-          quikk_request_id: checkout_request_id
+          checkout_request_id: checkout_request_id
         )
         # Give the customer time to see the prompt and enter their PIN before
         # polling Safaricom — this is the reconciliation fallback for a lost

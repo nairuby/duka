@@ -43,7 +43,7 @@ class WebhooksController < ApplicationController
       record_callback(order, body, callback, metadata, amount_problem)
 
       # A failure for an earlier prompt mustn't fail the retry now in progress
-      superseded = order.quikk_request_id != checkout_request_id
+      superseded = order.checkout_request_id != checkout_request_id
       if (!succeeded || amount_problem) && superseded
         flag_for_review(order, amount_problem) if amount_problem
         return render json: { message: "Superseded" }, status: :ok
@@ -73,7 +73,7 @@ class WebhooksController < ApplicationController
   def find_order(checkout_request_id)
     return nil if checkout_request_id.blank?
 
-    Order.find_by(quikk_request_id: checkout_request_id) ||
+    Order.find_by(checkout_request_id: checkout_request_id) ||
       PaymentTransaction.find_by(transaction_type: "stk_push", external_reference: checkout_request_id)&.order
   end
 

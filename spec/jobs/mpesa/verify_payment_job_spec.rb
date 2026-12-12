@@ -16,7 +16,7 @@ RSpec.describe Mpesa::VerifyPaymentJob, type: :job do
       shipping_country: "Kenya",
       currency: "KES",
       order_number: "ORD-#{SecureRandom.hex(4).upcase}",
-      quikk_request_id: "ws_CO_191220191020363925"
+      checkout_request_id: "ws_CO_191220191020363925"
     )
   end
 
@@ -83,7 +83,7 @@ RSpec.describe Mpesa::VerifyPaymentJob, type: :job do
   end
 
   it "stops when the customer has retried with a newer STK push" do
-    order.update!(quikk_request_id: "ws_CO_newer_retry")
+    order.update!(checkout_request_id: "ws_CO_newer_retry")
 
     expect(daraja_client).not_to receive(:stk_query)
     expect {

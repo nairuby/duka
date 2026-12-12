@@ -112,8 +112,7 @@ Callback (`WebhooksController#mpesa`) — `Body.stkCallback`:
 `ResultCode != 0` means failure; `CallbackMetadata` is absent on failure.
 **Daraja does not sign this callback** (same as Quikk) — the endpoint is
 protected by requiring `CheckoutRequestID` to match an order we actually
-initiated (`Order#quikk_request_id`, which is provider-agnostic despite the
-name — it holds whichever provider's request id, Quikk's or Daraja's).
+initiated (`Order#checkout_request_id`).
 
 ## 4. Reconciliation Fallback
 

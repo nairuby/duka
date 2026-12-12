@@ -56,7 +56,7 @@ RSpec.describe "Cart Cleanup", type: :request do
         status: "pending",
         payment_status: "pending",
         session_token: session_id,
-        quikk_request_id: "ws_CO_REQ-123"
+        checkout_request_id: "ws_CO_REQ-123"
       )
 
       expect(CartItem.where(session_id: session_id).count).to eq(1)
