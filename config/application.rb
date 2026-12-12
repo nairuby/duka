@@ -18,6 +18,11 @@ module Duka
 
     config.paths.add "app/services", eager_load: true
 
+    # Payment methods customers can choose at checkout. Order.enabled_payment_methods
+    # is the one list both the payment page and CheckoutsController#process_payment
+    # use. Override with a comma-separated PAYMENT_METHODS, e.g. "mpesa,cash_on_delivery".
+    config.x.payment_methods = ENV.fetch("PAYMENT_METHODS", "mpesa").split(",").map(&:strip).reject(&:empty?)
+
     # app/avo is managed by Avo's engine autoloader, not Rails' main Zeitwerk loader.
     # Exclude it from Rails' Zeitwerk autoloader to avoid constant resolution conflicts.
     config.autoload_paths.delete(Rails.root.join("app/avo").to_s)

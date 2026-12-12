@@ -102,6 +102,30 @@ RSpec.describe "Checkouts", type: :request do
       expect(response.body).to include("Select Payment Method")
     end
 
+    it "offers only the enabled payment methods, pre-selecting the only one" do
+      allow_any_instance_of(CheckoutsController).to receive(:session).and_return({ pending_order_id: order.id })
+
+      get payment_checkout_path
+
+      radios = Nokogiri::HTML(response.body).css('input[name="payment_method"]')
+      expect(radios.map { |r| r["value"] }).to eq(%w[mpesa])
+      expect(radios.first["checked"]).to be_present
+      %w[card bank_transfer cash_on_delivery].each do |method|
+        expect(response.body).not_to include(%(value="#{method}"))
+      end
+    end
+
+    it "offers cash on delivery once it is enabled in config" do
+      allow(Rails.configuration.x).to receive(:payment_methods).and_return(%w[mpesa cash_on_delivery])
+      allow_any_instance_of(CheckoutsController).to receive(:session).and_return({ pending_order_id: order.id })
+
+      get payment_checkout_path
+
+      radios = Nokogiri::HTML(response.body).css('input[name="payment_method"]')
+      expect(radios.map { |r| r["value"] }).to contain_exactly("mpesa", "cash_on_delivery")
+      expect(radios.none? { |r| r["checked"] }).to be(true)
+    end
+
     it "redirects to cart if pending order is not found" do
       allow_any_instance_of(CheckoutsController).to receive(:session).and_return({ pending_order_id: SecureRandom.uuid })
 
@@ -118,24 +142,59 @@ RSpec.describe "Checkouts", type: :request do
       })
     end
 
-    it "enqueues a confirmation email and confirms order for cash on delivery" do
-      ActiveJob::Base.queue_adapter = :test
-      expect {
-        post "/checkout/process_payment", params: { payment_method: "cash_on_delivery" }
-      }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
+    # Only M-Pesa is enabled by default (config.x.payment_methods). The page
+    # hides the rest, so the server has to refuse them too (#255).
+    describe "payment methods that aren't enabled" do
+      let(:variant) { Variant.create!(product: product, size: "M", color: "Red", stock_quantity: 5, sku: "TEE-M-RED") }
 
-      expect(response).to redirect_to(order_confirmation_path(order))
-      order.reload
-      expect(order.status).to eq("confirmed")
-      expect(order.payment_method).to eq("cash_on_delivery")
+      before do
+        ActiveJob::Base.queue_adapter = :test
+        order.order_items.create!(product: product, variant: variant, quantity: 2, price: 1500, subtotal: 3000,
+                                  product_name: product.name, variant_details: "M / Red")
+      end
+
+      %w[cash_on_delivery card bank_transfer].each do |method|
+        it "refuses #{method} and leaves the order untouched" do
+          expect {
+            post "/checkout/process_payment", params: { payment_method: method, mpesa_phone: "0712345678" }
+          }.not_to have_enqueued_job
+
+          expect(response).to redirect_to(payment_checkout_path)
+          follow_redirect!
+          expect(flash[:alert]).to include("Please select a valid payment method")
+
+          order.reload
+          expect(order.status).to eq("pending")
+          expect(order.payment_status).to eq("pending")
+          expect(order.payment_method).to be_nil
+          expect(order.payment_completed_at).to be_nil
+          expect(order.stock_deducted_at).to be_nil
+          expect(variant.reload.stock_quantity).to eq(5)
+        end
+      end
     end
 
-    it "redirects back with an alert for card payments, which aren't available yet" do
-      post "/checkout/process_payment", params: { payment_method: "card" }
+    context "when cash on delivery is enabled" do
+      around do |example|
+        original = Rails.configuration.x.payment_methods
+        Rails.configuration.x.payment_methods = %w[mpesa cash_on_delivery]
+        example.run
+      ensure
+        Rails.configuration.x.payment_methods = original
+      end
 
-      expect(response).to redirect_to(payment_checkout_path)
-      follow_redirect!
-      expect(flash[:alert]).to include("Please select a valid payment method")
+      it "enqueues a confirmation email and confirms the order without marking it paid" do
+        ActiveJob::Base.queue_adapter = :test
+        expect {
+          post "/checkout/process_payment", params: { payment_method: "cash_on_delivery" }
+        }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
+
+        expect(response).to redirect_to(order_confirmation_path(order))
+        order.reload
+        expect(order.status).to eq("confirmed")
+        expect(order.payment_method).to eq("cash_on_delivery")
+        expect(order.payment_completed_at).to be_nil
+      end
     end
 
     it "requires phone number for M-Pesa payments" do
