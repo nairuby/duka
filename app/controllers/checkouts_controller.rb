@@ -140,7 +140,7 @@ class CheckoutsController < ApplicationController
       # one, an old VerifyPaymentJob chain must not match (and fail or time out)
       # this attempt. A late callback for the old prompt is still found through
       # its stk_push payment transaction.
-      quikk_request_id: nil
+      checkout_request_id: nil
     )
 
     Mpesa::ChargeJob.perform_later(@order.id, phone)

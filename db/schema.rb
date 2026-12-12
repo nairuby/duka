@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -114,7 +114,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
     t.string "payment_status", default: "pending"
     t.datetime "payment_timeout_at"
     t.string "phone"
-    t.string "quikk_request_id"
+    t.string "checkout_request_id"
     t.string "session_token"
     t.jsonb "shipping_address"
     t.string "shipping_city"
@@ -136,6 +136,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
     t.integer "amount_due_kes"
     t.uuid "coupon_id"
     t.boolean "payment_review_required", default: false, null: false
+    t.index ["checkout_request_id"], name: "index_orders_on_checkout_request_id"
     t.index ["coupon_id"], name: "index_orders_on_coupon_id"
     t.index ["email"], name: "index_orders_on_email"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true

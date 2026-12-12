@@ -36,19 +36,20 @@
 #  user_email              :string
 #  created_at              :datetime         not null
 #  updated_at              :datetime         not null
+#  checkout_request_id     :string
 #  coupon_id               :uuid
-#  quikk_request_id        :string
 #  user_id                 :uuid
 #
 # Indexes
 #
-#  index_orders_on_coupon_id       (coupon_id)
-#  index_orders_on_email           (email)
-#  index_orders_on_order_number    (order_number) UNIQUE
-#  index_orders_on_payment_status  (payment_status)
-#  index_orders_on_session_token   (session_token)
-#  index_orders_on_status          (status)
-#  index_orders_on_user_id         (user_id)
+#  index_orders_on_checkout_request_id  (checkout_request_id)
+#  index_orders_on_coupon_id            (coupon_id)
+#  index_orders_on_email                (email)
+#  index_orders_on_order_number         (order_number) UNIQUE
+#  index_orders_on_payment_status       (payment_status)
+#  index_orders_on_session_token        (session_token)
+#  index_orders_on_status               (status)
+#  index_orders_on_user_id              (user_id)
 #
 # Foreign Keys
 #
@@ -182,10 +183,10 @@ class Order < ApplicationRecord
 
   # Reconciliation gave up without a final answer from Safaricom. A late
   # successful callback can still mark the order paid.
-  # checkout_request_id: only time out that STK push, not a newer retry.
-  def mark_as_timed_out!(checkout_request_id = quikk_request_id)
+  # request_id: only time out that STK push, not a newer retry.
+  def mark_as_timed_out!(request_id = checkout_request_id)
     with_lock do
-      next false unless payment_status == "started" && quikk_request_id == checkout_request_id
+      next false unless payment_status == "started" && checkout_request_id == request_id
 
       update!(payment_status: "timed_out", payment_timeout_at: Time.current)
     end
@@ -217,8 +218,8 @@ class Order < ApplicationRecord
 
   # What the STK push with this CheckoutRequestID asked M-Pesa for, in whole
   # KES. Falls back to the amount due for a push recorded without one.
-  def mpesa_amount_requested(checkout_request_id)
-    push = payment_transactions.find_by(transaction_type: "stk_push", external_reference: checkout_request_id)
+  def mpesa_amount_requested(request_id)
+    push = payment_transactions.find_by(transaction_type: "stk_push", external_reference: request_id)
     push&.amount || amount_due_in_kes
   end
 
