@@ -167,6 +167,114 @@ RSpec.describe "Payments::MpesaCallback", type: :request do
       end
     end
 
+    # The callback is only believed if M-Pesa took what we asked for (#257)
+    describe "the paid amount" do
+      let(:variant) { Variant.create!(product: product, size: "M", color: "Red", stock_quantity: 5, sku: "AMT-M-RED") }
+      let(:product) { Product.create!(name: "Amount Tee", price: 1000, currency: "KES", category: "Shirts") }
+
+      before do
+        ActiveJob::Base.queue_adapter = :test
+        order.order_items.create!(product: product, variant: variant, quantity: 1, price: 1000, subtotal: 1000,
+                                  product_name: product.name, variant_details: "M / Red")
+        order.payment_transactions.create!(transaction_type: "stk_push", status: "pending", amount: 1000,
+                                           phone_number: order.phone, external_reference: "ws_CO_191220191020363925")
+      end
+
+      def callback_with_amount(amount)
+        payload = success_payload.deep_dup
+        items = payload[:Body][:stkCallback][:CallbackMetadata][:Item]
+        if amount.nil?
+          items.reject! { |item| item[:Name] == "Amount" }
+        else
+          items.find { |item| item[:Name] == "Amount" }[:Value] = amount
+        end
+        payload
+      end
+
+      def expect_not_paid(message)
+        order.reload
+        expect(order.payment_status).to eq("failed")
+        expect(order.status).to eq("pending")
+        expect(order.payment_review_required).to be(true)
+        expect(order.stock_deducted_at).to be_nil
+        expect(variant.reload.stock_quantity).to eq(5)
+
+        transaction = order.payment_transactions.find_by!(transaction_type: "callback")
+        expect(transaction.status).to eq("failed")
+        expect(transaction.error_message).to eq(message)
+      end
+
+      it "marks the order paid when the amount matches what the STK push asked for" do
+        expect {
+          post "/payments/mpesa/callback", params: callback_with_amount(1000).to_json, headers: json_headers
+        }.to have_enqueued_mail(OrderMailer, :confirmation)
+
+        order.reload
+        expect(order.payment_status).to eq("paid")
+        expect(order.payment_review_required).to be(false)
+        expect(variant.reload.stock_quantity).to eq(4)
+      end
+
+      it "doesn't mark it paid for less, and flags it for review" do
+        expect(Rails.logger).to receive(:error).with(/needs review: Amount mismatch: expected 1000.0, got 1/)
+
+        expect {
+          post "/payments/mpesa/callback", params: callback_with_amount(1).to_json, headers: json_headers
+        }.not_to have_enqueued_mail(OrderMailer, :confirmation)
+
+        expect(response).to have_http_status(:ok)
+        expect_not_paid("Amount mismatch: expected 1000.0, got 1")
+        expect(order.payment_transactions.find_by!(transaction_type: "callback").amount).to eq(1)
+      end
+
+      it "checks against what was asked for, not the order's current amount" do
+        order.update!(amount_due_kes: 500) # the order changed after the prompt went out
+
+        post "/payments/mpesa/callback", params: callback_with_amount(500).to_json, headers: json_headers
+
+        expect_not_paid("Amount mismatch: expected 1000.0, got 500")
+      end
+
+      it "doesn't mark it paid when a successful callback has no amount" do
+        expect {
+          post "/payments/mpesa/callback", params: callback_with_amount(nil).to_json, headers: json_headers
+        }.not_to have_enqueued_mail(OrderMailer, :confirmation)
+
+        expect_not_paid("Amount missing from successful callback: expected 1000.0")
+        expect(order.payment_transactions.find_by!(transaction_type: "callback").amount).to be_nil
+      end
+
+      it "doesn't backfill a receipt from a short callback on an order already paid" do
+        order.mark_as_paid!(nil)
+
+        post "/payments/mpesa/callback", params: callback_with_amount(1).to_json, headers: json_headers
+
+        order.reload
+        expect(order.payment_status).to eq("paid")
+        expect(order.mpesa_receipt).to be_nil
+        expect(order.payment_review_required).to be(true)
+      end
+
+      it "flags a short late payment for an earlier prompt without failing the retry in progress" do
+        order.update!(quikk_request_id: "ws_CO_newer_retry")
+
+        post "/payments/mpesa/callback", params: callback_with_amount(1).to_json, headers: json_headers
+
+        order.reload
+        expect(order.payment_status).to eq("started")
+        expect(order.payment_review_required).to be(true)
+      end
+
+      it "falls back to the order's amount due when the push wasn't recorded" do
+        order.payment_transactions.destroy_all
+        order.update!(amount_due_kes: 1000)
+
+        post "/payments/mpesa/callback", params: callback_with_amount(1000).to_json, headers: json_headers
+
+        expect(order.reload.payment_status).to eq("paid")
+      end
+    end
+
     it "handles duplicate callbacks gracefully" do
       order.update!(payment_status: 'paid')
 
