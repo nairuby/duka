@@ -2,42 +2,43 @@
 #
 # Table name: orders
 #
-#  id                   :uuid             not null, primary key
-#  amount_due_kes       :integer
-#  billing_address      :jsonb
-#  coupon_code          :string
-#  coupon_redeemed_at   :datetime
-#  currency             :string           default("KES")
-#  discount_total       :decimal(10, 2)   default(0.0), not null
-#  email                :string
-#  mpesa_receipt        :string
-#  notes                :text
-#  order_number         :string
-#  oversold             :boolean          default(FALSE), not null
-#  payment_completed_at :datetime
-#  payment_initiated_at :datetime
-#  payment_method       :string
-#  payment_reference    :string
-#  payment_status       :string           default("pending")
-#  payment_timeout_at   :datetime
-#  phone                :string
-#  session_token        :string
-#  shipping_address     :jsonb
-#  shipping_city        :string
-#  shipping_cost        :decimal(10, 2)   default(0.0)
-#  shipping_country     :string           default("Kenya")
-#  shipping_name        :string
-#  shipping_postal_code :string
-#  status               :string           default("cart"), not null
-#  stock_deducted_at    :datetime
-#  subtotal             :decimal(10, 2)
-#  total                :decimal(10, 2)   default(0.0), not null
-#  user_email           :string
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  coupon_id            :uuid
-#  quikk_request_id     :string
-#  user_id              :uuid
+#  id                      :uuid             not null, primary key
+#  amount_due_kes          :integer
+#  billing_address         :jsonb
+#  coupon_code             :string
+#  coupon_redeemed_at      :datetime
+#  currency                :string           default("KES")
+#  discount_total          :decimal(10, 2)   default(0.0), not null
+#  email                   :string
+#  mpesa_receipt           :string
+#  notes                   :text
+#  order_number            :string
+#  oversold                :boolean          default(FALSE), not null
+#  payment_completed_at    :datetime
+#  payment_initiated_at    :datetime
+#  payment_method          :string
+#  payment_reference       :string
+#  payment_review_required :boolean          default(FALSE), not null
+#  payment_status          :string           default("pending")
+#  payment_timeout_at      :datetime
+#  phone                   :string
+#  session_token           :string
+#  shipping_address        :jsonb
+#  shipping_city           :string
+#  shipping_cost           :decimal(10, 2)   default(0.0)
+#  shipping_country        :string           default("Kenya")
+#  shipping_name           :string
+#  shipping_postal_code    :string
+#  status                  :string           default("cart"), not null
+#  stock_deducted_at       :datetime
+#  subtotal                :decimal(10, 2)
+#  total                   :decimal(10, 2)   default(0.0), not null
+#  user_email              :string
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  coupon_id               :uuid
+#  quikk_request_id        :string
+#  user_id                 :uuid
 #
 # Indexes
 #
@@ -212,6 +213,18 @@ class Order < ApplicationRecord
 
   def mark_as_failed!
     update!(payment_status: "failed")
+  end
+
+  # What the STK push with this CheckoutRequestID asked M-Pesa for, in whole
+  # KES. Falls back to the amount due for a push recorded without one.
+  def mpesa_amount_requested(checkout_request_id)
+    push = payment_transactions.find_by(transaction_type: "stk_push", external_reference: checkout_request_id)
+    push&.amount || amount_due_in_kes
+  end
+
+  # The latest STK callback, for comparing what was paid with what was asked
+  def last_mpesa_callback
+    payment_transactions.by_type("callback").recent.first
   end
 
   # Whole shillings to ask M-Pesa for. Orders from before amount_due_kes

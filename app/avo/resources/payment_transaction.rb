@@ -11,7 +11,11 @@ class Avo::Resources::PaymentTransaction < Avo::BaseResource
     field :transaction_type, as: :text
     field :status, as: :text
     field :external_reference, as: :text
-    field :amount, as: :number
+    field :amount, as: :number, help: "For a callback, what M-Pesa reports was paid"
+    field :expected_amount, as: :number, hide_on: [ :new, :edit ],
+      help: "What the STK push asked for, in KES" do
+      record.expected_amount
+    end
     field :phone_number, as: :text
     field :raw_response, as: :code, language: "json"
     field :response_payload, as: :textarea

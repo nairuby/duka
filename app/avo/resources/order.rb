@@ -48,8 +48,19 @@ class Avo::Resources::Order < Avo::BaseResource
     field :oversold, as: :boolean, readonly: true,
       help: "Set when the order needed more stock than was left at confirmation. Check the order items and contact the customer."
     field :stock_deducted_at, as: :date_time, readonly: true, hide_on: [ :index, :new, :edit ]
+    field :payment_review_required, as: :boolean,
+      help: "Set when M-Pesa reported a successful payment for the wrong amount, or none. " \
+            "The order wasn't marked paid: compare the amounts below with the M-Pesa statement, then clear this."
+    field :mpesa_expected, as: :number, name: "M-Pesa expected (KES)", only_on: :show, help: "What the latest STK push asked for, in KES" do
+      callback = record.last_mpesa_callback
+      callback ? callback.expected_amount : record.amount_due_kes
+    end
+    field :mpesa_paid, as: :number, name: "M-Pesa paid (KES)", only_on: :show, help: "What the latest M-Pesa callback reports was paid, in KES" do
+      record.last_mpesa_callback&.amount
+    end
 
     field :order_items, as: :has_many, show_on: :show
+    field :payment_transactions, as: :has_many, show_on: :show
 
     field :created_at, as: :date_time, sortable: true, hide_on: [ :new, :edit ]
     field :updated_at, as: :date_time, sortable: true, hide_on: [ :new, :edit ]
