@@ -82,6 +82,13 @@ RSpec.describe Order, type: :model do
       expect(order.payment_completed_at).to be_present
     end
 
+    it "doesn't set payment_completed_at for cash on delivery, which isn't paid yet" do
+      order.update!(payment_method: "cash_on_delivery")
+      order.confirm!
+      expect(order.status).to eq("confirmed")
+      expect(order.payment_completed_at).to be_nil
+    end
+
     it "enqueues a confirmation email" do
       ActiveJob::Base.queue_adapter = :test
       expect {
@@ -118,6 +125,30 @@ RSpec.describe Order, type: :model do
       expect {
         order.confirm!
       }.to have_enqueued_mail(OrderMailer, :confirmation).with(order)
+    end
+  end
+
+  describe ".enabled_payment_methods" do
+    around do |example|
+      original = Rails.configuration.x.payment_methods
+      example.run
+    ensure
+      Rails.configuration.x.payment_methods = original
+    end
+
+    it "is M-Pesa only by default" do
+      expect(Order.enabled_payment_methods).to eq(%w[mpesa])
+    end
+
+    it "follows config.x.payment_methods" do
+      Rails.configuration.x.payment_methods = %w[mpesa cash_on_delivery]
+      expect(Order.enabled_payment_methods).to contain_exactly("mpesa", "cash_on_delivery")
+      expect(Order.payment_method_enabled?("cash_on_delivery")).to be(true)
+    end
+
+    it "never enables methods checkout can't process" do
+      Rails.configuration.x.payment_methods = %w[mpesa card bank_transfer crypto]
+      expect(Order.enabled_payment_methods).to eq(%w[mpesa])
     end
   end
 
