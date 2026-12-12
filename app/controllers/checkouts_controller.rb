@@ -1,4 +1,6 @@
 class CheckoutsController < ApplicationController
+  include OrderAccess
+
   before_action :ensure_cart_not_empty, only: [ :new, :create, :apply_coupon, :remove_coupon ]
 
   def new
@@ -32,6 +34,7 @@ class CheckoutsController < ApplicationController
     if @order.persisted?
       # Store order ID in session for payment processing
       session[:pending_order_id] = @order.id
+      remember_session_order(@order)
       # The order keeps the code and discount; a new checkout starts without one
       session.delete(:coupon_code)
 
@@ -101,7 +104,7 @@ class CheckoutsController < ApplicationController
   end
 
   def mpesa_status
-    @order = Order.find(params[:id])
+    @order = find_authorized_order(params[:id])
     @payment = @order.payment_transactions.by_type("stk_push").recent.first
 
     # Reconciliation for a lost callback is handled out-of-band by
@@ -115,13 +118,11 @@ class CheckoutsController < ApplicationController
   end
 
   def confirmation
-    @order = Order.find(params[:id])
+    @order = find_authorized_order(params[:id])
     # Clear cart for any terminal payment state, not just "paid"
     if @order.payment_status == "paid" || @order.payment_method == "cash_on_delivery"
       clear_cart
     end
-  rescue ActiveRecord::RecordNotFound
-    redirect_to root_path, alert: "Order not found."
   end
 
   private

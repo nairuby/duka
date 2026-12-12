@@ -5,6 +5,7 @@ require "rails_helper"
 RSpec.describe "Checkouts", type: :request do
   let(:product) { Product.create!(name: "Test Shirt", price: 1500.0, currency: "KES", category: "Shirts") }
   let(:session_id) { SecureRandom.uuid }
+  let(:admin) { User.create!(email: "admin_#{SecureRandom.hex(4)}@example.com", password: "password123", admin: true) }
   let(:order) do
     Order.create!(
       email: "buyer@example.com",
@@ -187,7 +188,10 @@ RSpec.describe "Checkouts", type: :request do
     end
   end
 
+  # Access rules for these pages are covered in order_access_spec.rb
   describe "GET /checkout/mpesa_status/:id" do
+    before { sign_in admin }
+
     it "renders the status page HTML" do
       get mpesa_status_checkout_path(order.id)
       expect(response).to have_http_status(:success)
@@ -202,15 +206,17 @@ RSpec.describe "Checkouts", type: :request do
   end
 
   describe "GET /orders/:id/confirmation" do
+    before { sign_in admin }
+
     it "renders the order confirmation view" do
       get order_confirmation_path(order)
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Order Confirmed!")
     end
 
-    it "redirects to root if order does not exist" do
+    it "is a 404 if the order does not exist" do
       get order_confirmation_path(SecureRandom.uuid)
-      expect(response).to redirect_to(root_path)
+      expect(response).to have_http_status(:not_found)
     end
   end
 end
