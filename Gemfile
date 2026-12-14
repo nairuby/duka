@@ -24,7 +24,7 @@ gem "tailwindcss-rails", "~> 4.0"
 gem "thruster", "~> 0.1.15", require: false
 gem "turbo-rails", "~> 2.0"
 gem "tzinfo-data", "~> 1.2025", ">= 1.2025.2", platforms: %i[ windows jruby ]
-gem "avo", "~> 4.1"
+gem "avo", "~> 4.5"
 gem "faraday", "~> 2.14"
 gem "brevo", "~> 4.0"
 
@@ -52,7 +52,7 @@ end
 
 group :test do
   gem "capybara", "~> 3.40"
-  gem "selenium-webdriver", "~> 4.47"
+  gem "selenium-webdriver", "~> 4.55"
   gem "simplecov", require: false
   gem "rantly", "~> 3.0"
 end
