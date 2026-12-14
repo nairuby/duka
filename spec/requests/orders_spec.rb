@@ -51,27 +51,22 @@ RSpec.describe "Orders", type: :request do
       expect(response).to be_successful
     end
 
-    it "redirects other authenticated users with an alert" do
+    # Not a redirect: the response mustn't reveal that the order exists (#256)
+    it "is a 404 for other authenticated users" do
       sign_in other_user
       get order_path(order)
-      expect(response).to redirect_to(root_path)
-      follow_redirect!
-      expect(flash[:alert]).to include("don't have permission")
+      expect(response).to have_http_status(:not_found)
     end
 
-    it "redirects unauthenticated users with an alert" do
+    it "is a 404 for unauthenticated users" do
       get order_path(order)
-      expect(response).to redirect_to(root_path)
-      follow_redirect!
-      expect(flash[:alert]).to include("don't have permission")
+      expect(response).to have_http_status(:not_found)
     end
 
-    it "handles missing order gracefully" do
+    it "is a 404 for a missing order" do
       sign_in user
       get order_path(SecureRandom.uuid)
-      expect(response).to redirect_to(root_path)
-      follow_redirect!
-      expect(flash[:alert]).to include("Order not found")
+      expect(response).to have_http_status(:not_found)
     end
   end
 end
