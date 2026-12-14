@@ -16,8 +16,8 @@ module Mpesa
       order = Order.find(order_id)
       return unless order.payment_status == "started" # callback already resolved it
 
-      checkout_request_id ||= order.quikk_request_id
-      return unless order.quikk_request_id == checkout_request_id # superseded by a retry
+      checkout_request_id ||= order.checkout_request_id
+      return unless order.checkout_request_id == checkout_request_id # superseded by a retry
 
       response = Daraja::Client.new.stk_query(checkout_request_id)
       result_code = response["ResultCode"]
@@ -32,7 +32,7 @@ module Mpesa
       record_query_transaction(order, response, result_code)
 
       order.with_lock do
-        next unless order.payment_status == "started" && order.quikk_request_id == checkout_request_id
+        next unless order.payment_status == "started" && order.checkout_request_id == checkout_request_id
 
         if result_code.to_s == "0"
           # STK Query returns no amount, so there's nothing to check it against
@@ -63,9 +63,9 @@ module Mpesa
       order.payment_transactions.create!(
         transaction_type: "query",
         status: result_code.to_s == "0" ? "success" : "failed",
-        amount: order.mpesa_amount_requested(order.quikk_request_id),
+        amount: order.mpesa_amount_requested(order.checkout_request_id),
         phone_number: order.phone,
-        external_reference: order.quikk_request_id,
+        external_reference: order.checkout_request_id,
         raw_response: response,
         error_message: response["ResultDesc"]
       )

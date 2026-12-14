@@ -28,6 +28,8 @@ class Avo::Resources::Order < Avo::BaseResource
       filterable: true
 
     field :payment_reference, as: :text
+    field :checkout_request_id, as: :text, readonly: true, hide_on: [ :index ],
+      help: "Daraja's CheckoutRequestID for the latest STK push"
 
     field :subtotal, as: :number, sortable: true, format_using: -> { number_to_currency(value, unit: record.currency + " ") }
     field :discount_total, as: :number, readonly: true, format_using: -> { number_to_currency(value, unit: record.currency + " ") }

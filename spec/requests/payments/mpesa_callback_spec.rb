@@ -16,7 +16,7 @@ RSpec.describe "Payments::MpesaCallback", type: :request do
       shipping_country: "Kenya",
       currency: "KES",
       order_number: "ORD-#{SecureRandom.hex(4).upcase}",
-      quikk_request_id: "ws_CO_191220191020363925"
+      checkout_request_id: "ws_CO_191220191020363925"
     )
   end
 
@@ -145,7 +145,7 @@ RSpec.describe "Payments::MpesaCallback", type: :request do
       before do
         order.payment_transactions.create!(transaction_type: "stk_push", status: "pending", amount: 1000,
                                            phone_number: order.phone, external_reference: "ws_CO_191220191020363925")
-        order.update!(quikk_request_id: "ws_CO_newer_retry", payment_status: "started")
+        order.update!(checkout_request_id: "ws_CO_newer_retry", payment_status: "started")
       end
 
       it "a late success for the first prompt still marks the order paid" do
@@ -256,7 +256,7 @@ RSpec.describe "Payments::MpesaCallback", type: :request do
       end
 
       it "flags a short late payment for an earlier prompt without failing the retry in progress" do
-        order.update!(quikk_request_id: "ws_CO_newer_retry")
+        order.update!(checkout_request_id: "ws_CO_newer_retry")
 
         post "/payments/mpesa/callback", params: callback_with_amount(1).to_json, headers: json_headers
 

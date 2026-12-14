@@ -68,7 +68,7 @@ RSpec.describe Mpesa::ChargeJob, type: :job do
       order.reload
       expect(order.payment_method).to eq("mpesa")
       expect(order.payment_status).to eq("started")
-      expect(order.quikk_request_id).to eq("ws_CO_191220191020363925")
+      expect(order.checkout_request_id).to eq("ws_CO_191220191020363925")
 
       payment = order.payment_transactions.find_by(transaction_type: "stk_push")
       expect(payment.status).to eq("pending")

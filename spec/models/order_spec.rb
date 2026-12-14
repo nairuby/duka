@@ -36,7 +36,7 @@
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
 #  coupon_id            :uuid
-#  quikk_request_id     :string
+#  checkout_request_id  :string
 #  user_id              :uuid
 #
 # Indexes
