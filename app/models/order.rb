@@ -67,6 +67,9 @@ class Order < ApplicationRecord
   STATUSES = %w[pending confirmed processing shipped delivered cancelled].freeze
   PAYMENT_STATUSES = %w[pending paid failed refunded started timed_out].freeze
   PAYMENT_METHODS = %w[card cash_on_delivery mpesa bank_transfer].freeze
+  # Methods checkout can actually process. Card isn't built and bank transfers
+  # were withdrawn, so neither can be enabled by configuration alone.
+  CHECKOUT_PAYMENT_METHODS = %w[mpesa cash_on_delivery].freeze
 
   # Validations
   validates :order_number, presence: true, uniqueness: true
@@ -89,6 +92,16 @@ class Order < ApplicationRecord
   scope :by_status, ->(status) { where(status: status) }
   scope :pending_payment, -> { where(payment_status: "pending") }
   scope :paid, -> { where(payment_status: "paid") }
+
+  # The methods offered at checkout: config.x.payment_methods (see
+  # config/application.rb), limited to the ones checkout can process
+  def self.enabled_payment_methods
+    CHECKOUT_PAYMENT_METHODS & Array(Rails.configuration.x.payment_methods).map(&:to_s)
+  end
+
+  def self.payment_method_enabled?(method)
+    enabled_payment_methods.include?(method.to_s)
+  end
 
   def self.create_from_cart(cart, user, checkout_params)
     transaction do
@@ -197,7 +210,9 @@ class Order < ApplicationRecord
 
     with_lock do
       first_confirmation = stock_deducted_at.nil?
-      update!(status: "confirmed", payment_completed_at: payment_completed_at || Time.current)
+      # Nothing has been paid yet for cash on delivery
+      completed_at = payment_completed_at || (Time.current unless payment_method == "cash_on_delivery")
+      update!(status: "confirmed", payment_completed_at: completed_at)
       if first_confirmation
         deduct_stock!
         redeem_coupon!
