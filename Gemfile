@@ -14,7 +14,7 @@ gem "paper_trail", "~> 17.0"
 gem "pg", "~> 1.6"
 gem "propshaft", "~> 1.3"
 gem "puma", "~> 8.0"
-gem "rails", "~> 8.1.1"
+gem "rails", "~> 8.1.4.1"
 gem "rubocop", "1.90.0"
 gem "solid_cable", "~> 4.0"
 gem "solid_cache", "~> 1.0"
@@ -24,8 +24,8 @@ gem "tailwindcss-rails", "~> 4.0"
 gem "thruster", "~> 0.1.15", require: false
 gem "turbo-rails", "~> 2.0"
 gem "tzinfo-data", "~> 1.2025", ">= 1.2025.2", platforms: %i[ windows jruby ]
-gem "avo", "~> 4.1"
-gem "faraday", "~> 2.7"
+gem "avo", "~> 4.5"
+gem "faraday", "~> 2.14"
 gem "brevo", "~> 4.0"
 
 group :development, :test do
@@ -37,7 +37,7 @@ group :development, :test do
 end
 
 group :development do
-  gem "annotaterb", "~> 4.24"
+  gem "annotaterb", "~> 4.25"
   gem "bullet", "~> 8.2"
   gem "byebug", "~> 13.0"
   gem "hotwire-livereload", "~> 2.1"
@@ -52,9 +52,7 @@ end
 
 group :test do
   gem "capybara", "~> 3.40"
-  gem "selenium-webdriver", "~> 4.47"
+  gem "selenium-webdriver", "~> 4.55"
   gem "simplecov", require: false
   gem "rantly", "~> 3.0"
 end
-
-gem "geocoder", "~> 1.8"

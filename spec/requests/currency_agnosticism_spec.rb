@@ -2,10 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "Currency Agnosticism", type: :request do
   describe "ApplicationController currency setup" do
-    it "defaults to Kenya/KES when no location is found or default is used" do
-      # Mock Geocoder to return nil/default behavior
-      allow(Geocoder).to receive(:search).and_return([])
-
+    it "defaults to Kenya/KES" do
       # Spy on the Current setters
       expect(Current).to receive(:country_code=).with("KE")
       expect(Current).to receive(:currency=).with("KES")

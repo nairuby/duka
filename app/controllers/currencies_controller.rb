@@ -1,6 +1,6 @@
 class CurrenciesController < ApplicationController
   def update
-    if %w[KES USD].include?(params[:currency])
+    if CurrencyConverter.supported.include?(params[:currency])
       session[:currency] = params[:currency]
     end
 

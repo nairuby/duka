@@ -29,16 +29,16 @@ class CartsController < ApplicationController
         end
         format.json { render json: { success: true, cart_count: @cart.total_items, message: "Added to cart" } }
       end
-    rescue => e
+    rescue CartService::OutOfStockError => e
       respond_to do |format|
         format.turbo_stream do
-          render turbo_stream: turbo_stream.append("flash-messages", partial: "shared/flash_message", locals: { type: "alert", message: e.message })
+          render turbo_stream: turbo_stream.prepend("flash-container", partial: "shared/flash_alert", locals: { message: e.message })
         end
         format.html do
           flash[:alert] = e.message
           redirect_back fallback_location: root_path
         end
-        format.json { render json: { success: false, message: e.message }, status: :unprocessable_entity }
+        format.json { render json: { success: false, message: e.message }, status: :unprocessable_content }
       end
     end
   end
@@ -57,7 +57,7 @@ class CartsController < ApplicationController
         format.html { redirect_to cart_path }
         format.json { render json: { success: true, cart_count: @cart.total_items } }
       end
-    rescue => e
+    rescue CartService::OutOfStockError => e
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: [
@@ -69,7 +69,7 @@ class CartsController < ApplicationController
           flash[:alert] = e.message
           redirect_to cart_path
         end
-        format.json { render json: { success: false, message: e.message }, status: :unprocessable_entity }
+        format.json { render json: { success: false, message: e.message }, status: :unprocessable_content }
       end
     end
   end
@@ -101,6 +101,6 @@ class CartsController < ApplicationController
   end
 
   def set_cart
-    @cart = CartService.new(session[:cart_id])
+    @cart = CartService.new(session[:cart_id], coupon_code: session[:coupon_code])
   end
 end
