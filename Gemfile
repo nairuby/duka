@@ -13,7 +13,7 @@ gem "kamal", "~> 2.9", require: false
 gem "paper_trail", "~> 17.0"
 gem "pg", "~> 1.6"
 gem "propshaft", "~> 1.3"
-gem "puma", "~> 8.0"
+gem "puma", "~> 8.2"
 gem "rails", "~> 8.1.4.1"
 gem "rubocop", "1.93.0"
 gem "solid_cable", "~> 4.0"
