@@ -10,21 +10,23 @@ RSpec.describe "home/index", type: :view do
              name: "Test Product 1",
              description: "Test description",
              price: 29.99,
-             currency: "USD",
+             currency: "KES",
              image_url: "https://via.placeholder.com/400x400",
              id: "test-id-1",
              category: "Shirts",
-             persisted?: true
+             persisted?: true,
+             primary_image: nil
       ),
       double("Product",
              name: "Test Product 2",
              description: "Test description",
              price: 19.99,
-             currency: "USD",
+             currency: "KES",
              image_url: "https://via.placeholder.com/400x400",
              id: "test-id-2",
              category: "Mugs",
-             persisted?: true
+             persisted?: true,
+             primary_image: nil
       )
     ]
     assign(:products, @products)
@@ -35,10 +37,6 @@ RSpec.describe "home/index", type: :view do
       { name: "Mugs", products: [ @products[1] ] }
     ]
     assign(:categories_with_products, @categories_with_products)
-
-    # Mock featured product for hero section
-    @featured_product = @products[0]
-    assign(:featured_product, @featured_product)
 
     # Mock current_cart helper with actual CartService
     def view.current_cart

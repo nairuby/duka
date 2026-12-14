@@ -1,18 +1,18 @@
 class OrdersController < ApplicationController
+  include OrderAccess
+
   before_action :authenticate_user!, only: [ :index ]
 
   def index
-    @orders = current_user.orders.recent.page(params[:page]).per(10)
+    @orders = if current_user.orders.respond_to?(:page)
+                current_user.orders.recent.page(params[:page]).per(10)
+    else
+                current_user.orders.recent.limit(20)
+    end
   end
 
+  # 404 unless the order is the visitor's (see OrderAccess)
   def show
-    @order = Order.find(params[:id])
-
-    # Only allow viewing if it's the user's order or they're an admin
-    unless @order.user == current_user || current_user&.admin?
-      redirect_to root_path, alert: "You don't have permission to view this order."
-    end
-  rescue ActiveRecord::RecordNotFound
-    redirect_to root_path, alert: "Order not found."
+    @order = find_authorized_order(params[:id])
   end
 end

@@ -5,6 +5,6 @@ class CategoriesController < ApplicationController
 
   def show
     @category_name = params[:name]
-    @products = Product.where(category: @category_name)
+    @products = Product.with_images.where(category: @category_name)
   end
 end

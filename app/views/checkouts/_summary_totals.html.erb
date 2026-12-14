@@ -1,0 +1,55 @@
+<%# Coupon field and totals. A Turbo Frame, so applying a code refreshes only this
+    part of the page and keeps the shipping details already typed. %>
+<% cart ||= current_cart %>
+<%= turbo_frame_tag "order-summary-totals" do %>
+  <div class="mb-4" id="coupon">
+    <% coupon_notice = local_assigns[:notice] || flash[:coupon_notice] %>
+    <% coupon_alert = local_assigns[:alert] || flash[:coupon_alert] %>
+    <% if coupon_notice.present? %>
+      <p class="text-sm text-green-700 mb-2" role="status"><%= coupon_notice %></p>
+    <% end %>
+    <% if coupon_alert.present? %>
+      <p class="text-sm text-red-600 mb-2" role="alert" id="coupon-error"><%= coupon_alert %></p>
+    <% end %>
+
+    <% if cart.coupon %>
+      <div class="flex items-center justify-between bg-green-50 rounded-lg px-3 py-2">
+        <span class="text-sm text-green-800">
+          <i class="fas fa-tag mr-1" aria-hidden="true"></i>
+          <strong><%= cart.coupon.code %></strong> · <%= cart.coupon.summary %>
+        </span>
+        <%= button_to "Remove", remove_coupon_checkout_path, method: :delete,
+                      class: "text-sm text-gray-600 underline hover:text-red-600" %>
+      </div>
+    <% else %>
+      <%= form_with url: apply_coupon_checkout_path, method: :post, class: "flex gap-2" do |f| %>
+        <%= f.label :coupon_code, "Discount code", class: "sr-only" %>
+        <%= f.text_field :coupon_code, placeholder: "Discount code", autocomplete: "off",
+                         aria: { describedby: ("coupon-error" if coupon_alert.present?) },
+                         class: "flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg uppercase focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none" %>
+        <%= f.submit "Apply", class: "px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 cursor-pointer" %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="space-y-3 border-t pt-4">
+    <div class="flex justify-between text-gray-600">
+      <span>Subtotal</span>
+      <span class="font-medium"><%= format_price(cart.subtotal) %></span>
+    </div>
+    <% if cart.discount.positive? %>
+      <div class="flex justify-between text-green-700" id="discount-line">
+        <span>Discount (<%= cart.coupon.code %>)</span>
+        <span class="font-medium">−<%= format_price(cart.discount) %></span>
+      </div>
+    <% end %>
+    <div class="flex justify-between text-gray-600">
+      <span>Shipping</span>
+      <span class="font-medium">Calculated at next step</span>
+    </div>
+    <div class="border-t pt-3 flex justify-between text-lg font-bold text-gray-800">
+      <span>Total</span>
+      <span><%= format_price(cart.total) %>+</span>
+    </div>
+  </div>
+<% end %>

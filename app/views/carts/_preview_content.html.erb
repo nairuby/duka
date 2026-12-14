@@ -26,8 +26,8 @@
       <div class="flex items-start space-x-4 pb-4 border-b" data-controller="cart-item" data-cart-item-item-id-value="<%= item.id %>" data-cart-item-quantity-value="<%= item.quantity %>">
         <!-- Product Image -->
         <div class="w-20 h-20 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
-          <% if item.product.image_url.present? %>
-            <%= image_tag item.product.image_url, alt: item.product.name, class: "w-full h-full object-cover" %>
+          <% if product_image?(item.product) %>
+            <%= product_image_tag item.product, size: :thumb, class: "w-full h-full object-cover" %>
           <% else %>
             <div class="w-full h-full flex items-center justify-center">
               <i class="fas fa-image text-2xl text-gray-300"></i>
@@ -93,8 +93,8 @@
         <% suggested.each do |product| %>
           <%= link_to product_path(product), class: "flex items-center space-x-3 p-3 bg-white rounded-lg hover:shadow-md transition-all" do %>
             <div class="w-16 h-16 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
-              <% if product.image_url.present? %>
-                <%= image_tag product.image_url, alt: product.name, class: "w-full h-full object-cover" %>
+              <% if product_image?(product) %>
+                <%= product_image_tag product, size: :thumb, class: "w-full h-full object-cover" %>
               <% else %>
                 <div class="w-full h-full flex items-center justify-center">
                   <i class="fas fa-image text-xl text-gray-300"></i>

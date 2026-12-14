@@ -1,3 +1,18 @@
+<% content_for(:title, "All Products") %>
+<% content_for(:meta_description, "Browse the complete collection of official African Ruby Community merchandise. Shirts, hoodies, mugs, stickers, and developer accessories.") %>
+<% content_for(:head) do %>
+  <%= og_meta_tags(
+        title: "All Products | ARC Duka – African Ruby Community Shop",
+        description: "Browse the complete collection of official African Ruby Community merchandise.",
+        type: "website"
+      ) %>
+  <%= json_ld_tag(breadcrumb_json_ld([
+        { name: "Home", url: root_url },
+        { name: "All Products", url: products_url }
+      ])) %>
+  <%= json_ld_tag(item_list_json_ld(@products, name: "ARC Duka Catalog")) %>
+<% end %>
+
 <%= render 'shared/navbar' %>
 
 <!-- All Products Page -->
@@ -18,28 +33,35 @@
         <span>/</span>
         <span class="text-red-600 font-medium">All Products</span>
       </div>
+
+      <!-- Search & Filter Form -->
+      <div class="max-w-xl mx-auto mt-6">
+        <%= form_with url: products_path, method: :get, local: true, class: "flex items-center gap-2 bg-white rounded-2xl shadow-md p-2 border border-gray-200 focus-within:border-red-500 transition-colors" do |f| %>
+          <div class="pl-3 text-gray-400">
+            <i class="fas fa-search"></i>
+          </div>
+          <%= f.text_field :q, value: params[:q], placeholder: "Search products (e.g. hoodie, tee, mug)...", class: "w-full border-0 focus:ring-0 text-sm text-gray-800 placeholder-gray-400 bg-transparent px-3 py-2 outline-none" %>
+          <% if params[:q].present? %>
+            <%= link_to products_path, class: "text-gray-400 hover:text-red-600 px-2 text-sm", title: "Clear search" do %>
+              <i class="fas fa-times"></i>
+            <% end %>
+          <% end %>
+          <%= f.submit "Search", class: "bg-red-600 hover:bg-red-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl cursor-pointer transition-colors shadow-sm" %>
+        <% end %>
+        <% if params[:q].present? %>
+          <p class="text-sm text-gray-500 mt-2">
+            Showing search results for <span class="font-semibold text-gray-800">"<%= params[:q] %>"</span>
+            (<%= @products.count %> found)
+          </p>
+        <% end %>
+      </div>
     </div>
 
     <!-- Products Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-      <% @products.each_with_index do |product, index| %>
+      <% @products.each do |product| %>
         <%= link_to product_path(product), class: "group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border-2 border-transparent hover:border-gray-200" do %>
           <div class="relative overflow-hidden">
-            <!-- Dynamic Badge based on index -->
-            <% if index == 0 %>
-              <div class="absolute top-4 left-4 z-10">
-                <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">
-                  <i class="fas fa-fire mr-1"></i>Popular
-                </span>
-              </div>
-            <% elsif index == 1 %>
-              <div class="absolute top-4 left-4 z-10">
-                <span class="bg-green-600 text-white text-xs font-bold px-3 py-1 rounded-full">
-                  <i class="fas fa-star mr-1"></i>New
-                </span>
-              </div>
-            <% end %>
-            
             <!-- Quick Add Button -->
             <div class="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
               <button class="w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-200 shadow-lg" aria-label="Add to wishlist">
@@ -48,11 +70,9 @@
             </div>
             
             <!-- Product Image -->
-            <div class="w-full h-64 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
-              <% if product.image_url.present? %>
-                <img src="<%= product.image_url %>" 
-                     alt="<%= product.name %>" 
-                     class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+            <div class="w-full aspect-[4/5] p-3 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
+              <% if product_image?(product) %>
+                <%= product_image_tag product, size: :card, class: "w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" %>
               <% else %>
                 <div class="text-center">
                   <i class="fas fa-image text-4xl text-gray-400 mb-2"></i>
