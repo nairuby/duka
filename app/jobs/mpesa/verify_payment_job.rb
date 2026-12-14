@@ -35,6 +35,10 @@ module Mpesa
         next unless order.payment_status == "started" && order.quikk_request_id == checkout_request_id
 
         if result_code.to_s == "0"
+          # STK Query returns no amount, so there's nothing to check it against
+          # (WebhooksController#mpesa does that for the callback). A success
+          # here means the push we sent succeeded, and that push asked for the
+          # amount ChargeJob recorded on its stk_push transaction (#257).
           order.mark_as_paid!(nil) # STK Query never returns the receipt; WebhooksController#mpesa backfills it if the callback arrives later
         else
           order.update!(payment_status: "failed")
@@ -59,7 +63,7 @@ module Mpesa
       order.payment_transactions.create!(
         transaction_type: "query",
         status: result_code.to_s == "0" ? "success" : "failed",
-        amount: order.total,
+        amount: order.mpesa_amount_requested(order.quikk_request_id),
         phone_number: order.phone,
         external_reference: order.quikk_request_id,
         raw_response: response,

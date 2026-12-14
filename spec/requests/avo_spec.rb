@@ -74,6 +74,25 @@ RSpec.describe "Avo Admin Endpoints", type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it "shows what an M-Pesa callback paid next to what was asked for (#257)" do
+      order = Order.create!(email: "buyer@example.com", phone: "0712345678", shipping_name: "Buyer", shipping_address: "1 St",
+                            shipping_city: "Nairobi", shipping_country: "Kenya", subtotal: 1000, total: 1000,
+                            status: "pending", payment_status: "failed", payment_review_required: true)
+      order.payment_transactions.create!(transaction_type: "stk_push", status: "pending", amount: 1000,
+                                         phone_number: "0712345678", external_reference: "ws_CO_1")
+      callback = order.payment_transactions.create!(transaction_type: "callback", status: "failed", amount: 1,
+                                                    phone_number: "0712345678", external_reference: "ws_CO_1",
+                                                    error_message: "Amount mismatch: expected 1000.0, got 1")
+
+      get "/avo/resources/orders/#{order.id}"
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("M-Pesa expected (KES)", "M-Pesa paid (KES)")
+
+      get "/avo/resources/payment_transactions/#{callback.id}"
+      expect(response).to have_http_status(:success)
+      expect(callback.expected_amount).to eq(1000)
+    end
+
     it "renders the contact messages index resource" do
       get "/avo/resources/contact_messages"
       expect(response).to have_http_status(:success)
