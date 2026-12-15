@@ -63,6 +63,11 @@ class PaymentTransaction < ApplicationRecord
     status == "pending"
   end
 
+  # What M-Pesa was asked for in the STK push this transaction belongs to
+  def expected_amount
+    stk_push? ? amount : order.mpesa_amount_requested(external_reference)
+  end
+
   def stk_push?
     transaction_type == "stk_push"
   end

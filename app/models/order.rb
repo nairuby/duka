@@ -2,52 +2,54 @@
 #
 # Table name: orders
 #
-#  id                   :uuid             not null, primary key
-#  amount_due_kes       :integer
-#  billing_address      :jsonb
-#  coupon_code          :string
-#  coupon_redeemed_at   :datetime
-#  currency             :string           default("KES")
-#  discount_total       :decimal(10, 2)   default(0.0), not null
-#  email                :string
-#  mpesa_receipt        :string
-#  notes                :text
-#  order_number         :string
-#  oversold             :boolean          default(FALSE), not null
-#  payment_completed_at :datetime
-#  payment_initiated_at :datetime
-#  payment_method       :string
-#  payment_reference    :string
-#  payment_status       :string           default("pending")
-#  payment_timeout_at   :datetime
-#  phone                :string
-#  session_token        :string
-#  shipping_address     :jsonb
-#  shipping_city        :string
-#  shipping_cost        :decimal(10, 2)   default(0.0)
-#  shipping_country     :string           default("Kenya")
-#  shipping_name        :string
-#  shipping_postal_code :string
-#  status               :string           default("cart"), not null
-#  stock_deducted_at    :datetime
-#  subtotal             :decimal(10, 2)
-#  total                :decimal(10, 2)   default(0.0), not null
-#  user_email           :string
-#  created_at           :datetime         not null
-#  updated_at           :datetime         not null
-#  coupon_id            :uuid
-#  quikk_request_id     :string
-#  user_id              :uuid
+#  id                      :uuid             not null, primary key
+#  amount_due_kes          :integer
+#  billing_address         :jsonb
+#  coupon_code             :string
+#  coupon_redeemed_at      :datetime
+#  currency                :string           default("KES")
+#  discount_total          :decimal(10, 2)   default(0.0), not null
+#  email                   :string
+#  mpesa_receipt           :string
+#  notes                   :text
+#  order_number            :string
+#  oversold                :boolean          default(FALSE), not null
+#  payment_completed_at    :datetime
+#  payment_initiated_at    :datetime
+#  payment_method          :string
+#  payment_reference       :string
+#  payment_review_required :boolean          default(FALSE), not null
+#  payment_status          :string           default("pending")
+#  payment_timeout_at      :datetime
+#  phone                   :string
+#  session_token           :string
+#  shipping_address        :jsonb
+#  shipping_city           :string
+#  shipping_cost           :decimal(10, 2)   default(0.0)
+#  shipping_country        :string           default("Kenya")
+#  shipping_name           :string
+#  shipping_postal_code    :string
+#  status                  :string           default("cart"), not null
+#  stock_deducted_at       :datetime
+#  subtotal                :decimal(10, 2)
+#  total                   :decimal(10, 2)   default(0.0), not null
+#  user_email              :string
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  checkout_request_id     :string
+#  coupon_id               :uuid
+#  user_id                 :uuid
 #
 # Indexes
 #
-#  index_orders_on_coupon_id       (coupon_id)
-#  index_orders_on_email           (email)
-#  index_orders_on_order_number    (order_number) UNIQUE
-#  index_orders_on_payment_status  (payment_status)
-#  index_orders_on_session_token   (session_token)
-#  index_orders_on_status          (status)
-#  index_orders_on_user_id         (user_id)
+#  index_orders_on_checkout_request_id  (checkout_request_id)
+#  index_orders_on_coupon_id            (coupon_id)
+#  index_orders_on_email                (email)
+#  index_orders_on_order_number         (order_number) UNIQUE
+#  index_orders_on_payment_status       (payment_status)
+#  index_orders_on_session_token        (session_token)
+#  index_orders_on_status               (status)
+#  index_orders_on_user_id              (user_id)
 #
 # Foreign Keys
 #
@@ -67,6 +69,9 @@ class Order < ApplicationRecord
   STATUSES = %w[pending confirmed processing shipped delivered cancelled].freeze
   PAYMENT_STATUSES = %w[pending paid failed refunded started timed_out].freeze
   PAYMENT_METHODS = %w[card cash_on_delivery mpesa bank_transfer].freeze
+  # Methods checkout can actually process. Card isn't built and bank transfers
+  # were withdrawn, so neither can be enabled by configuration alone.
+  CHECKOUT_PAYMENT_METHODS = %w[mpesa cash_on_delivery].freeze
 
   # Validations
   validates :order_number, presence: true, uniqueness: true
@@ -89,6 +94,16 @@ class Order < ApplicationRecord
   scope :by_status, ->(status) { where(status: status) }
   scope :pending_payment, -> { where(payment_status: "pending") }
   scope :paid, -> { where(payment_status: "paid") }
+
+  # The methods offered at checkout: config.x.payment_methods (see
+  # config/application.rb), limited to the ones checkout can process
+  def self.enabled_payment_methods
+    CHECKOUT_PAYMENT_METHODS & Array(Rails.configuration.x.payment_methods).map(&:to_s)
+  end
+
+  def self.payment_method_enabled?(method)
+    enabled_payment_methods.include?(method.to_s)
+  end
 
   def self.create_from_cart(cart, user, checkout_params)
     transaction do
@@ -181,10 +196,10 @@ class Order < ApplicationRecord
 
   # Reconciliation gave up without a final answer from Safaricom. A late
   # successful callback can still mark the order paid.
-  # checkout_request_id: only time out that STK push, not a newer retry.
-  def mark_as_timed_out!(checkout_request_id = quikk_request_id)
+  # request_id: only time out that STK push, not a newer retry.
+  def mark_as_timed_out!(request_id = checkout_request_id)
     with_lock do
-      next false unless payment_status == "started" && quikk_request_id == checkout_request_id
+      next false unless payment_status == "started" && checkout_request_id == request_id
 
       update!(payment_status: "timed_out", payment_timeout_at: Time.current)
     end
@@ -197,7 +212,9 @@ class Order < ApplicationRecord
 
     with_lock do
       first_confirmation = stock_deducted_at.nil?
-      update!(status: "confirmed", payment_completed_at: payment_completed_at || Time.current)
+      # Nothing has been paid yet for cash on delivery
+      completed_at = payment_completed_at || (Time.current unless payment_method == "cash_on_delivery")
+      update!(status: "confirmed", payment_completed_at: completed_at)
       if first_confirmation
         deduct_stock!
         redeem_coupon!
@@ -212,6 +229,18 @@ class Order < ApplicationRecord
 
   def mark_as_failed!
     update!(payment_status: "failed")
+  end
+
+  # What the STK push with this CheckoutRequestID asked M-Pesa for, in whole
+  # KES. Falls back to the amount due for a push recorded without one.
+  def mpesa_amount_requested(request_id)
+    push = payment_transactions.find_by(transaction_type: "stk_push", external_reference: request_id)
+    push&.amount || amount_due_in_kes
+  end
+
+  # The latest STK callback, for comparing what was paid with what was asked
+  def last_mpesa_callback
+    payment_transactions.by_type("callback").recent.first
   end
 
   # Whole shillings to ask M-Pesa for. Orders from before amount_due_kes

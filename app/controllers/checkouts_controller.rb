@@ -1,4 +1,6 @@
 class CheckoutsController < ApplicationController
+  include OrderAccess
+
   before_action :ensure_cart_not_empty, only: [ :new, :create, :apply_coupon, :remove_coupon ]
 
   def new
@@ -32,6 +34,7 @@ class CheckoutsController < ApplicationController
     if @order.persisted?
       # Store order ID in session for payment processing
       session[:pending_order_id] = @order.id
+      remember_session_order(@order)
       # The order keeps the code and discount; a new checkout starts without one
       session.delete(:coupon_code)
 
@@ -68,13 +71,19 @@ class CheckoutsController < ApplicationController
 
   def payment
     @order = Order.find(session[:pending_order_id])
+    @payment_methods = Order.enabled_payment_methods
   rescue ActiveRecord::RecordNotFound
     redirect_to cart_path, alert: "Order not found. Please try again."
   end
 
   def process_payment
     @order = Order.find(session[:pending_order_id])
-    payment_method = params[:payment_method]
+    payment_method = params[:payment_method].to_s
+
+    # The page only offers enabled methods, but the request can name any
+    unless Order.payment_method_enabled?(payment_method)
+      return redirect_to payment_checkout_path, alert: "Please select a valid payment method."
+    end
 
     if @order.payment_method == "mpesa" &&
         (@order.payment_status == "pending" || @order.payment_status == "started") &&
@@ -82,8 +91,6 @@ class CheckoutsController < ApplicationController
       return redirect_to mpesa_status_checkout_path(id: @order.id), alert: "A payment is already in progress for this order."
     end
 
-    # Card payments aren't implemented yet (the radio is disabled); unknown
-    # methods, including "card", fall through to the error below.
     case payment_method
     when "cash_on_delivery"
       # Mark as cash on delivery
@@ -93,15 +100,13 @@ class CheckoutsController < ApplicationController
       redirect_to order_confirmation_path(@order), notice: "Order confirmed! Pay on delivery."
     when "mpesa"
       initiate_mpesa_payment
-    else
-      redirect_to payment_checkout_path, alert: "Please select a valid payment method."
     end
   rescue ActiveRecord::RecordNotFound
     redirect_to cart_path, alert: "Order not found. Please try again."
   end
 
   def mpesa_status
-    @order = Order.find(params[:id])
+    @order = find_authorized_order(params[:id])
     @payment = @order.payment_transactions.by_type("stk_push").recent.first
 
     # Reconciliation for a lost callback is handled out-of-band by
@@ -115,13 +120,11 @@ class CheckoutsController < ApplicationController
   end
 
   def confirmation
-    @order = Order.find(params[:id])
+    @order = find_authorized_order(params[:id])
     # Clear cart for any terminal payment state, not just "paid"
     if @order.payment_status == "paid" || @order.payment_method == "cash_on_delivery"
       clear_cart
     end
-  rescue ActiveRecord::RecordNotFound
-    redirect_to root_path, alert: "Order not found."
   end
 
   private
@@ -140,7 +143,7 @@ class CheckoutsController < ApplicationController
       # one, an old VerifyPaymentJob chain must not match (and fail or time out)
       # this attempt. A late callback for the old prompt is still found through
       # its stk_push payment transaction.
-      quikk_request_id: nil
+      checkout_request_id: nil
     )
 
     Mpesa::ChargeJob.perform_later(@order.id, phone)

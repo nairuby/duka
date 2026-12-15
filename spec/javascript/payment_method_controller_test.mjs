@@ -24,6 +24,7 @@ function page(selected) {
       return instance.selected ? { value: instance.selected } : null
     }
   }
+  instance.hasPhoneInputTarget = true
   instance.phoneInputTarget = {
     classList: {
       toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
@@ -55,4 +56,11 @@ test("switching to another method hides it again and stops requiring it", () => 
   p.togglePhone()
   assert.equal(p.phoneHidden(), true)
   assert.equal(p.phoneField.required, false)
+})
+
+test("does nothing when M-Pesa isn't offered, so there is no phone field", () => {
+  const instance = new PaymentMethodController()
+  instance.element = { querySelector: () => ({ value: "cash_on_delivery" }) }
+  instance.hasPhoneInputTarget = false
+  assert.doesNotThrow(() => instance.connect())
 })

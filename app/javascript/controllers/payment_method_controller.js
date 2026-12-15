@@ -10,6 +10,9 @@ export default class extends Controller {
   }
 
   togglePhone() {
+    // M-Pesa may not be enabled, in which case there is no phone field
+    if (!this.hasPhoneInputTarget) return
+
     const selected = this.element.querySelector('input[name="payment_method"]:checked')?.value
     const mpesa = selected === "mpesa"
 

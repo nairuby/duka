@@ -10,6 +10,9 @@ RSpec.describe "Cart Cleanup", type: :request do
   end
 
   describe "Cash on Delivery checkout" do
+    # Off by default (config.x.payment_methods)
+    before { allow(Rails.configuration.x).to receive(:payment_methods).and_return(%w[mpesa cash_on_delivery]) }
+
     it "clears the cart after successful payment processing" do
       # Mock session cart_id and pending_order_id
       order = Order.create!(
@@ -56,7 +59,7 @@ RSpec.describe "Cart Cleanup", type: :request do
         status: "pending",
         payment_status: "pending",
         session_token: session_id,
-        quikk_request_id: "ws_CO_REQ-123"
+        checkout_request_id: "ws_CO_REQ-123"
       )
 
       expect(CartItem.where(session_id: session_id).count).to eq(1)
