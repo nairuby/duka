@@ -1,12 +1,22 @@
 # Deployment
 
-Production (`https://shop.rubycommunity.africa`) is deployed with **Capistrano 3 + Passenger + nginx** on a DigitalOcean droplet.
+Production (`https://shop.rubycommunity.africa`) is deployed with **[Kamal](https://kamal-deploy.org)** to a DigitalOcean droplet it shares with rubycommunity.africa. Settings: `config/deploy.yml`.
+
+You need Docker, SSH access to the server, `config/credentials/production.key`, `config/credentials/production_database.key` (the database password; neither is in git), and the server's address:
 
 ```bash
-cap production deploy
+export DEPLOY_SERVER_IP=...
+bundle exec kamal deploy     # deploys what's committed on the current branch
+bundle exec kamal logs
+bundle exec kamal console
+bundle exec kamal rollback <version>   # versions: kamal app containers. Doesn't undo migrations
 ```
 
-Config: `config/deploy.rb`, `config/deploy/production.rb`. Required env var: `DEPLOY_SERVER_IP`.
+- **Background jobs**, M-Pesa payments included, run inside the web server (`SOLID_QUEUE_IN_PUMA`), so they need no service of their own.
+- **Product photos** are in `/srv/duka/storage` on the server. Database backups don't include them.
+- **Postgres** is installed on the server itself, not in a container.
+
+The rest of this page is about the previous server, which used Capistrano, Passenger and nginx (`cap production deploy`, `config/deploy.rb`).
 
 ## Background jobs (Solid Queue) — required for M-Pesa
 
