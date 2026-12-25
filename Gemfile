@@ -37,7 +37,7 @@ group :development, :test do
 end
 
 group :development do
-  gem "annotaterb", "~> 4.25"
+  gem "annotaterb", "~> 4.26"
   gem "bullet", "~> 8.2"
   gem "byebug", "~> 13.0"
   gem "hotwire-livereload", "~> 2.1"
