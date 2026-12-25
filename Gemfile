@@ -1,15 +1,16 @@
 source "https://rubygems.org"
 
-gem "bootsnap", "~> 1.26", require: false
+gem "bootsnap", "~> 1.27", require: false
 gem "devise", "~> 5.0"
 gem "dotenv-rails", "~> 3.2"
 gem "font-awesome-sass", "~> 6.7", ">= 6.7.2"
 gem "friendly_id", "~> 5.5", ">= 5.5.1"
 gem "hotwire-rails", "~> 0.1.3"
-gem "image_processing", "~> 1.14"
+gem "image_processing", "~> 2.3"
+gem "ruby-vips", "~> 2.3"
 gem "importmap-rails", "~> 2.2"
 gem "jbuilder", "~> 2.14"
-gem "kamal", "~> 2.9", require: false
+gem "kamal", "~> 2.13", require: false
 gem "paper_trail", "~> 17.0"
 gem "pg", "~> 1.6"
 gem "propshaft", "~> 1.3"
@@ -32,6 +33,7 @@ group :development, :test do
   gem "active_record_doctor"
   gem "debug", "~> 1.11", platforms: %i[ mri windows ], require: "debug/prelude"
   gem "brakeman", "~> 8.0", require: false
+  gem "bundler-audit", "~> 0.9", require: false
   gem "rubocop-rails-omakase", "~> 1.1", require: false
   gem "rspec-rails", "~> 8.0", ">= 8.0.1"
 end

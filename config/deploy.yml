@@ -20,6 +20,10 @@ sshkit:
 proxy:
   ssl: true
   host: shop.rubycommunity.africa
+  run:
+    # Older versions let slow connections take the shop down (GHSA-g8jf-9mcc-x4f2).
+    # rubycommunity.africa shares this proxy, so keep the version the same in both projects.
+    version: v0.10.5
 
 # Kamal runs this on the computer that deploys, and the server fetches the
 # image from it over SSH. No registry account needed.
