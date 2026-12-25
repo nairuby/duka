@@ -7,7 +7,7 @@ gem "font-awesome-sass", "~> 6.7", ">= 6.7.2"
 gem "friendly_id", "~> 5.5", ">= 5.5.1"
 gem "hotwire-rails", "~> 0.1.3"
 gem "image_processing", "~> 2.3"
-gem "ruby-vips", "~> 2.3"
+gem "ruby-vips", "~> 2.3", require: false
 gem "importmap-rails", "~> 2.2"
 gem "jbuilder", "~> 2.14"
 gem "kamal", "~> 2.13", require: false
