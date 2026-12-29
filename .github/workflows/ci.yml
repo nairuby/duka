@@ -40,6 +40,11 @@ jobs:
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
 
+      # Runs even if the step above fails, so both are reported
+      - name: Look for gems with known vulnerabilities
+        if: always()
+        run: bundle exec bundler-audit check --update
+
   scan_js:
     runs-on: ubuntu-latest
 
